@@ -54,20 +54,20 @@ web_hoithao/
 
 ---
 
-## Triển khai tự động qua FTP (DirectAdmin / 123host)
+## Triển khai tự động qua FTP (DirectAdmin)
 
-Dự án đã tích hợp sẵn luồng build và đẩy code lên DirectAdmin Hosting cho tên miền `chothuexektpm.id.vn`:
+Dự án đã tích hợp sẵn luồng build và đẩy code lên DirectAdmin Hosting:
 
 1. **Cấu hình tài khoản FTP trên DirectAdmin:**
    - Chọn thư mục gốc là **Domain** (một cấp trên `public_html`) để đồng bộ vào đường dẫn `/public_html/`.
    - Luôn sử dụng mật khẩu mạnh ngẫu nhiên ≥ 16 ký tự (tuyệt đối không dùng mật khẩu ngắn/dễ đoán).
 
-2. **GitHub Actions Auto-Deploy ([deploy-ftp.yml](.github/workflows/deploy-ftp.yml)):**
-   - Tự động build `frontend-src/`, kiểm tra cú pháp PHP (`php -l`), đồng bộ sang `public_html/` và upload qua FTP khi push lên nhánh `main` (hoặc chạy tay qua `workflow_dispatch`).
+2. **GitHub Actions Deploy ([deploy-ftp.yml](.github/workflows/deploy-ftp.yml)):**
+   - Hỗ trợ chạy thủ công qua `workflow_dispatch` để build `frontend-src/`, kiểm tra cú pháp PHP (`php -l`), đồng bộ sang `public_html/` và upload qua FTP (nếu hosting cho phép kết nối FTP từ GitHub Actions).
    - **File `public_html/api/config.php` được loại trừ (`exclude`) tự động** để không bao giờ ghi đè thông tin kết nối MySQL thật trên hosting.
-   - Thêm các Secrets trong **Repo → Settings → Secrets and variables → Actions**:
-     - `FTP_SERVER`: `free02.123host.vn`
-     - `FTP_USERNAME`: `deployAI@chothuexektpm.id.vn`
+   - Khi cần dùng, thêm các Secrets trong **Repo → Settings → Secrets and variables → Actions**:
+     - `FTP_SERVER`: `ftp.yourdomain.com` *(địa chỉ máy chủ FTP từ nhà cung cấp hosting)*
+     - `FTP_USERNAME`: `ftp_user@yourdomain.com` *(tên tài khoản FTP trên DirectAdmin)*
      - `FTP_PASSWORD`: *(mật khẩu FTP mạnh bạn đã đặt trên DirectAdmin)*
      - `FTP_PROTOCOL`: `ftps` *(hoặc đổi thành `ftp` nếu gói hosting không bật FTP over TLS)*
 

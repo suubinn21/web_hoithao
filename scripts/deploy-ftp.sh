@@ -16,7 +16,7 @@ set -a
 source "$ENV_FILE"
 set +a
 
-FTP_HOST="${FTP_HOST:-free02.123host.vn}"
+FTP_HOST="${FTP_HOST:-}"
 FTP_PORT="${FTP_PORT:-21}"
 FTP_USER="${FTP_USER:-}"
 FTP_PASS="${FTP_PASS:-}"
@@ -29,8 +29,8 @@ if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$FTP_PASS" ]; then
   exit 1
 fi
 
-if [ "$FTP_PASS" = "CHANGE_ME_STRONG_PASSWORD" ] || [ "$FTP_PASS" = "DeployAI" ]; then
-  echo "ERROR: Bạn đang dùng mật khẩu mẫu hoặc mật khẩu yếu ('DeployAI'). Hãy đổi sang mật khẩu mạnh trên DirectAdmin rồi cập nhật $ENV_FILE!" >&2
+if [ "$FTP_PASS" = "CHANGE_ME_STRONG_PASSWORD" ] || [ "${#FTP_PASS}" -lt 12 ]; then
+  echo "ERROR: Bạn đang dùng mật khẩu mẫu hoặc mật khẩu quá ngắn (< 12 ký tự). Hãy đặt mật khẩu mạnh trên DirectAdmin rồi cập nhật $ENV_FILE!" >&2
   exit 1
 fi
 
