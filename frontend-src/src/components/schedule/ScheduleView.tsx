@@ -3,7 +3,14 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Match, Team, Venue, Referee, UserRole, Tournament, MatchStatus, StudentScheduleConfig, TeamBusyConstraint, formatMatchSetsCompact, getSportMeta, computeMatchElapsedSeconds, formatClockMMSS } from '@/types';
 import { getSyncedNowMs } from '@/services/dbSync';
-import { ScheduleEngine, DEFAULT_STUDENT_SCHEDULE_CONFIG, buildAutoTimeSlots } from '@/services/scheduleEngine';
+import {
+  ScheduleEngine,
+  DEFAULT_STUDENT_SCHEDULE_CONFIG,
+  buildAutoTimeSlots,
+  expandDateRange,
+  getDateRangeDayCount,
+  groupConsecutiveDates,
+} from '@/services/scheduleEngine';
 import { KnockoutEngine } from '@/services/knockoutEngine';
 import { StorageService } from '@/services/storage';
 import {
@@ -92,6 +99,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   // Student-Friendly Scheduler Controls
   const [showStudentPanel, setShowStudentPanel] = useState<boolean>(false);
   const [newExcludedDate, setNewExcludedDate] = useState<string>('');
+  const [newExcludedEndDate, setNewExcludedEndDate] = useState<string>('');
   const [newFixedDate, setNewFixedDate] = useState<string>('');
   const [newTimeSlotInput, setNewTimeSlotInput] = useState<string>('19:00');
   const [fixedDurationDraft, setFixedDurationDraft] = useState<number>(
@@ -164,6 +172,36 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     if (onTournamentUpdate) {
       onTournamentUpdate(updatedTour);
     }
+  };
+
+  const excludedDateGroups = useMemo(
+    () => groupConsecutiveDates(scheduleConfig.excludedDates),
+    [scheduleConfig.excludedDates]
+  );
+
+  const excludedRangePreviewCount = useMemo(
+    () => (newExcludedDate ? getDateRangeDayCount(newExcludedDate, newExcludedEndDate || undefined) : 0),
+    [newExcludedDate, newExcludedEndDate]
+  );
+
+  const handleAddExcludedDates = () => {
+    if (!newExcludedDate) return;
+    const dayCount = getDateRangeDayCount(newExcludedDate, newExcludedEndDate || undefined);
+    if (dayCount <= 0) return;
+    if (dayCount > 366) {
+      alert('Khoảng ngày nghỉ lễ tối đa là 366 ngày mỗi lần chọn.');
+      return;
+    }
+    const datesToAdd = expandDateRange(newExcludedDate, newExcludedEndDate || undefined, 366);
+    if (datesToAdd.length === 0) return;
+
+    const merged = Array.from(new Set([...scheduleConfig.excludedDates, ...datesToAdd])).sort();
+    updateScheduleConfig({
+      ...scheduleConfig,
+      excludedDates: merged,
+    });
+    setNewExcludedDate('');
+    setNewExcludedEndDate('');
   };
 
   // Conflict & Student Timetable Analysis
@@ -1457,55 +1495,118 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           {/* Row 2: Excluded Dates (Exams/Holidays) + Per-Team Student Busy Constraints */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
             <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-2.5">
-              <span className="font-bold text-amber-900 block"> Ngày nghỉ lễ / Tuần thi tránh xếp lịch:</span>
-              <div className="flex items-center gap-2">
-                <input
-                  type="date"
-                  value={newExcludedDate}
-                  onChange={(e) => setNewExcludedDate(e.target.value)}
-                  className="bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 font-mono text-xs"
-                />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-amber-900">Ngày nghỉ lễ / Tuần thi tránh xếp lịch:</span>
+                {scheduleConfig.excludedDates.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
+                      Đã tránh {scheduleConfig.excludedDates.length} ngày
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateScheduleConfig({
+                          ...scheduleConfig,
+                          excludedDates: [],
+                        })
+                      }
+                      className="text-[11px] font-bold text-red-600 hover:text-red-700 hover:underline"
+                    >
+                      Xóa tất cả
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-amber-800 block">Từ ngày:</span>
+                  <input
+                    type="date"
+                    aria-label="Từ ngày nghỉ lễ"
+                    value={newExcludedDate}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewExcludedDate(val);
+                      if (newExcludedEndDate && val && newExcludedEndDate < val) {
+                        setNewExcludedEndDate(val);
+                      }
+                    }}
+                    className="w-full bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 font-mono text-xs text-slate-900"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-amber-800 block">
+                    Đến ngày <span className="font-normal text-amber-700/80">(tùy chọn - chọn liên tục)</span>:
+                  </span>
+                  <input
+                    type="date"
+                    aria-label="Đến ngày nghỉ lễ"
+                    min={newExcludedDate || undefined}
+                    value={newExcludedEndDate}
+                    onChange={(e) => setNewExcludedEndDate(e.target.value)}
+                    className="w-full bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 font-mono text-xs text-slate-900"
+                  />
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] text-amber-800/80">
+                  Chọn 1 ngày hoặc chọn <strong>Từ ngày → Đến ngày</strong> để tránh liên tục nhiều ngày.
+                </span>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!newExcludedDate) return;
-                    if (!scheduleConfig.excludedDates.includes(newExcludedDate)) {
-                      updateScheduleConfig({
-                        ...scheduleConfig,
-                        excludedDates: [...scheduleConfig.excludedDates, newExcludedDate].sort(),
-                      });
-                    }
-                    setNewExcludedDate('');
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold"
+                  onClick={handleAddExcludedDates}
+                  disabled={!newExcludedDate}
+                  className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold transition-colors"
                 >
-                  + Tránh Ngày Này
+                  {excludedRangePreviewCount > 1
+                    ? `+ Tránh ${excludedRangePreviewCount} Ngày Liên Tiếp`
+                    : '+ Tránh Ngày Này'}
                 </button>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {scheduleConfig.excludedDates.length === 0 ? (
+
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {excludedDateGroups.length === 0 ? (
                   <span className="text-[11px] text-slate-500 italic">Chưa thêm ngày nghỉ/thi nào.</span>
                 ) : (
-                  scheduleConfig.excludedDates.map((d) => (
-                    <span
-                      key={d}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 font-mono font-bold text-amber-900"
-                    >
-                      {d}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateScheduleConfig({
-                            ...scheduleConfig,
-                            excludedDates: scheduleConfig.excludedDates.filter((x) => x !== d),
-                          })
-                        }
-                        className="text-red-500 hover:text-red-700 ml-1"
+                  excludedDateGroups.map((group) => {
+                    const isRange = group.dates.length > 1;
+                    const groupSet = new Set(group.dates);
+                    return (
+                      <span
+                        key={`${group.start}_${group.end}`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-amber-300 font-mono font-bold text-amber-900"
                       >
-                        ✕
-                      </button>
-                    </span>
-                  ))
+                        {isRange ? (
+                          <>
+                            <span>
+                              {group.start} → {group.end}
+                            </span>
+                            <span className="font-sans text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                              {group.dates.length} ngày
+                            </span>
+                          </>
+                        ) : (
+                          <span>{group.start}</span>
+                        )}
+                        <button
+                          type="button"
+                          aria-label={isRange ? `Xóa khoảng nghỉ từ ${group.start} đến ${group.end}` : `Xóa ngày nghỉ ${group.start}`}
+                          title={isRange ? `Xóa cả ${group.dates.length} ngày trong khoảng này` : 'Xóa ngày này'}
+                          onClick={() =>
+                            updateScheduleConfig({
+                              ...scheduleConfig,
+                              excludedDates: scheduleConfig.excludedDates.filter((x) => !groupSet.has(x)),
+                            })
+                          }
+                          className="text-red-500 hover:text-red-700 ml-0.5"
+                        >
+                          ✕
+                        </button>
+                      </span>
+                    );
+                  })
                 )}
               </div>
             </div>

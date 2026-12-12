@@ -45,6 +45,78 @@ export const getWeekdayOfDate = (dateStr: string): number => {
   return new Date(y, m - 1, d).getDay(); // 0=CN..6=T7
 };
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+const toUtcDayNumber = (dateStr: string): number | null => {
+  if (!ISO_DATE_RE.test(dateStr)) return null;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const utcMs = Date.UTC(y, m - 1, d);
+  const check = new Date(utcMs);
+  if (
+    check.getUTCFullYear() !== y ||
+    check.getUTCMonth() !== m - 1 ||
+    check.getUTCDate() !== d
+  ) {
+    return null;
+  }
+  return Math.floor(utcMs / 86400000);
+};
+
+export const getDateRangeDayCount = (startDate: string, endDate?: string): number => {
+  const startDay = toUtcDayNumber(startDate);
+  if (startDay === null) return 0;
+  if (!endDate) return 1;
+  const endDay = toUtcDayNumber(endDate);
+  if (endDay === null) return 1;
+  return Math.abs(endDay - startDay) + 1;
+};
+
+export const expandDateRange = (
+  startDate: string,
+  endDate?: string,
+  maxDays: number = 366
+): string[] => {
+  const startDay = toUtcDayNumber(startDate);
+  if (startDay === null) return [];
+  const endDay = endDate ? toUtcDayNumber(endDate) : startDay;
+  if (endDay === null) return [startDate];
+
+  const [fromStr, totalDays] =
+    startDay <= endDay
+      ? [startDate, endDay - startDay + 1]
+      : [endDate as string, startDay - endDay + 1];
+
+  if (totalDays > maxDays) return [];
+
+  const result: string[] = [];
+  for (let i = 0; i < totalDays; i++) {
+    result.push(addDaysToDate(fromStr, i));
+  }
+  return result;
+};
+
+export interface DateRangeGroup {
+  start: string;
+  end: string;
+  dates: string[];
+}
+
+export const groupConsecutiveDates = (dates: string[]): DateRangeGroup[] => {
+  const uniqueSorted = Array.from(new Set(dates.filter((d) => toUtcDayNumber(d) !== null))).sort();
+  const groups: DateRangeGroup[] = [];
+
+  for (const dateStr of uniqueSorted) {
+    const last = groups[groups.length - 1];
+    if (last && addDaysToDate(last.end, 1) === dateStr) {
+      last.end = dateStr;
+      last.dates.push(dateStr);
+    } else {
+      groups.push({ start: dateStr, end: dateStr, dates: [dateStr] });
+    }
+  }
+  return groups;
+};
+
 export const migrateMatchTimesTo7AM = (matches: Match[]): { matches: Match[]; migrated: boolean } => {
   return { matches, migrated: false };
 };
@@ -215,8 +287,8 @@ export class ScheduleEngine {
 
     const scanStart = dates.length > 0 ? addDaysToDate(dates[dates.length - 1], 1) : startDate;
     let offset = 0;
-    // Bảo vệ tối đa 365 ngày để tránh vòng lặp vô hạn
-    while (dates.length < neededDays && offset < 365) {
+    // Bảo vệ tối đa 730 ngày (2 năm) để hỗ trợ nghỉ lễ/tuần thi kéo dài mà không bị vòng lặp vô hạn
+    while (dates.length < neededDays && offset < 730) {
       const candidate = addDaysToDate(scanStart, offset);
       const weekday = getWeekdayOfDate(candidate);
       if (allowedDays.includes(weekday) && !excludedSet.has(candidate) && !dates.includes(candidate)) {
