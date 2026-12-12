@@ -220,9 +220,9 @@ export const Header: React.FC<HeaderProps> = ({
                 </span>
                 <span className="hidden xl:inline-block text-xs text-slate-500 truncate">| {tournament.format || sportMeta.fullLabel}</span>
               </div>
-              <h1 className="text-xs sm:text-sm lg:text-base font-black tracking-tight text-slate-900 truncate max-w-[140px] sm:max-w-[200px] md:max-w-xs lg:max-w-sm xl:max-w-md">
+              <div className="text-xs sm:text-sm lg:text-base font-black tracking-tight text-slate-900 truncate max-w-[140px] sm:max-w-[200px] md:max-w-xs lg:max-w-sm xl:max-w-md">
                 {tournament.name || `GIẢI ${sportMeta.label.toUpperCase()} KHOA CNTT 2026`}
-              </h1>
+              </div>
             </div>
           </div>
 

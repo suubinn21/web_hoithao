@@ -168,14 +168,14 @@ export const TournamentPortal: React.FC<TournamentPortalProps> = ({
     <div className="min-h-screen bg-transparent text-slate-900 flex flex-col">
       {/* Top Header of the Portal - Crisp Solid White */}
       <header className="sticky top-0 z-50 bg-white border-b border-slate-200 text-slate-800 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-18 sm:h-20 flex items-center justify-between gap-2">
 
           {/* Logo & Platform Name */}
-          <div className="flex items-center gap-2.5 sm:gap-3.5">
+          <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1 pr-1">
             {onGoBack && canGoBack && (
               <button
                 onClick={onGoBack}
-                className="flex items-center gap-1.5 min-h-[44px] min-w-[44px] px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-blue-700 border border-slate-200 shadow-xs transition-all active:scale-95 shrink-0"
+                className="flex items-center gap-1.5 min-h-[44px] min-w-[44px] px-2.5 sm:px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-blue-700 border border-slate-200 shadow-xs transition-all active:scale-95 shrink-0"
                 title="Lùi lại giải đấu vừa xem"
                 aria-label="Lùi lại 1 trang"
               >
@@ -184,18 +184,18 @@ export const TournamentPortal: React.FC<TournamentPortalProps> = ({
               </button>
             )}
 
-            <div className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-blue-600 via-sky-600 to-cyan-500 shadow-md shadow-blue-500/20 border border-sky-400/40 shrink-0">
+            <div className="relative flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-blue-600 via-sky-600 to-cyan-500 shadow-md shadow-blue-500/20 border border-sky-400/40 shrink-0">
               <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               <Sparkles className="absolute -top-1 -right-1 w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 animate-bounce" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] font-black tracking-widest text-sky-700 uppercase bg-sky-50 px-2 py-0.5 rounded border border-sky-200 font-mono">
                   IT SPORTS
                 </span>
                 <span className="text-[11px] text-slate-500 hidden sm:inline font-medium">• Khoa CNTT</span>
               </div>
-              <h1 className="text-sm sm:text-base md:text-lg font-black tracking-tight text-slate-900 line-clamp-1">
+              <h1 className="text-xs sm:text-base md:text-lg font-black tracking-tight text-slate-900 truncate">
                 <span className="hidden sm:inline">CỔNG THÔNG TIN CÁC GIẢI THỂ THAO</span>
                 <span className="sm:hidden">CỔNG CÁC GIẢI ĐẤU</span>
               </h1>
@@ -203,7 +203,7 @@ export const TournamentPortal: React.FC<TournamentPortalProps> = ({
           </div>
 
           {/* Right Action Bar */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {/* Cloud Realtime Sync Status Indicator */}
             <CloudSyncBadge
               cloudStatus={cloudStatus}
@@ -239,9 +239,9 @@ export const TournamentPortal: React.FC<TournamentPortalProps> = ({
               onOpenAuthModal && (
                 <button
                   onClick={onOpenAuthModal}
-                  className="flex items-center gap-2 min-h-[44px] px-3.5 sm:px-4 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-600 hover:from-blue-700 hover:to-sky-700 text-white text-xs sm:text-sm font-black transition-all shadow-md shadow-blue-500/20 border border-blue-400/30 active:scale-95"
+                  className="flex items-center gap-1.5 sm:gap-2 min-h-[42px] sm:min-h-[44px] px-3 sm:px-4 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-600 hover:from-blue-700 hover:to-sky-700 text-white text-xs sm:text-sm font-black transition-all shadow-md shadow-blue-500/20 border border-blue-400/30 active:scale-95 whitespace-nowrap"
                 >
-                  <LogIn className="w-4 h-4" />
+                  <LogIn className="w-4 h-4 shrink-0" />
                   <span>Đăng Nhập</span>
                 </button>
               )
@@ -378,9 +378,11 @@ export const TournamentPortal: React.FC<TournamentPortalProps> = ({
             <div className="relative flex-1">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-blue-500 pointer-events-none" />
               <input
+                id="portal-tournament-search"
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                aria-label="Tìm kiếm giải đấu"
                 placeholder="Tìm kiếm giải đấu theo tên, năm, mã hiệu hoặc đơn vị tổ chức..."
                 className="w-full pl-10 pr-12 min-h-[44px] py-2.5 bg-slate-50 border border-slate-200 focus:border-blue-500 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
               />
@@ -442,6 +444,7 @@ export const TournamentPortal: React.FC<TournamentPortalProps> = ({
                 <div className="shrink-0 flex items-center gap-1.5 min-h-[44px] px-3 bg-slate-100 border border-slate-200 rounded-xl">
                   <Filter className="w-3.5 h-3.5 text-blue-600" />
                   <select
+                    aria-label="Lọc giải đấu theo năm"
                     value={yearFilter}
                     onChange={(e) => setYearFilter(e.target.value)}
                     className="bg-transparent text-xs font-bold text-slate-700 focus:outline-none cursor-pointer"
@@ -486,12 +489,12 @@ export const TournamentPortal: React.FC<TournamentPortalProps> = ({
 
         {/* Tournaments List Section */}
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
             <div className="flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-blue-600" />
-              <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+              <Trophy className="w-5 h-5 text-blue-600 shrink-0" />
+              <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
                 DANH SÁCH CÁC GIẢI ĐẤU ({filteredTournaments.length})
-              </h3>
+              </h2>
             </div>
             <span className="text-xs text-slate-500 font-medium">Bấm vào giải đấu để truy cập hệ thống điều hành</span>
           </div>
@@ -501,7 +504,7 @@ export const TournamentPortal: React.FC<TournamentPortalProps> = ({
               <div className="w-16 h-16 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center mx-auto text-2xl shadow-xs">
                 🔍
               </div>
-              <h4 className="text-base font-bold text-slate-900">Không tìm thấy giải đấu phù hợp</h4>
+              <h3 className="text-base font-bold text-slate-900">Không tìm thấy giải đấu phù hợp</h3>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
                 Không có giải đấu nào khớp với từ khóa &quot;{searchTerm}&quot; hoặc bộ lọc trạng thái đã chọn.
               </p>
@@ -573,13 +576,13 @@ export const TournamentPortal: React.FC<TournamentPortalProps> = ({
                       <div className="space-y-4">
                         {/* Tournament Name */}
                         <div>
-                          <h4
+                          <h3
                             onClick={() => onSelectTournament(tour)}
                             className="text-lg font-black text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-2 cursor-pointer leading-tight"
                             title={tour.name}
                           >
                             {tour.name}
-                          </h4>
+                          </h3>
                           <div className="flex items-center gap-1.5 text-xs text-slate-600 mt-1.5">
                             <Building2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                             <span className="truncate">{tour.organizer || 'Khoa Công Nghệ Thông Tin'}</span>

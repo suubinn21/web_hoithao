@@ -12,6 +12,7 @@ import {
   PaidFineRecord,
 } from '@/types';
 import { StorageService } from './storage';
+import { AuthService } from './auth';
 import { fetchJsonWithTimeout, isRetryableFailure } from '@/utils/network';
 
 export interface TournamentCloudData {
@@ -72,9 +73,11 @@ interface TournamentListResponse {
 
 interface TournamentMutationResponse {
   ok?: boolean;
+  code?: string;
   error?: string;
   id?: string;
   version?: number;
+  currentVersion?: number;
   serverTimeMs?: number;
 }
 
@@ -289,6 +292,29 @@ function ensureNetworkLifecycleListeners(): void {
   });
 }
 
+async function buildProtectedPostHeaders(keepalive = false): Promise<Record<string, string>> {
+  const token = keepalive
+    ? AuthService.getCsrfToken()
+    : AuthService.getCsrfToken() || (await AuthService.ensureCsrfTokenAsync());
+  return token
+    ? { 'Content-Type': 'application/json', 'X-CSRF-Token': token }
+    : { 'Content-Type': 'application/json' };
+}
+
+export function clearAllOfflineSyncQueue(): void {
+  hydrateQueueOnce();
+  pendingTimers.forEach((timer) => clearTimeout(timer));
+  pendingTimers.clear();
+  offlineQueue.clear();
+  lastSyncErrorGlobal = null;
+  if (isClientEnv()) {
+    try {
+      localStorage.removeItem(OFFLINE_QUEUE_STORAGE_KEY);
+    } catch {}
+  }
+  emitSyncSnapshot();
+}
+
 export function clearOfflineSyncForTournament(tournamentId: string): void {
   if (!tournamentId) return;
   hydrateQueueOnce();
@@ -349,18 +375,21 @@ async function flushTournamentPatch(tournamentId: string, keepalive = false): Pr
 
   try {
     const latestLogs = StorageService.getAuditLogs();
-    const payload: Partial<TournamentCloudData> & { id: string } = {
+    const knownVersion = tournamentVersionCache.get(tournamentId);
+    const payload: Partial<TournamentCloudData> & { id: string; expectedVersion?: number } = {
       id: tournamentId,
       ...patchSnapshot,
       auditLogs: compactAuditLogs(patchSnapshot.auditLogs || latestLogs),
+      ...(knownVersion ? { expectedVersion: knownVersion } : {}),
     };
     const bodyStr = JSON.stringify(payload);
+    const headers = await buildProtectedPostHeaders(keepalive);
 
     const reqStartedAt = Date.now();
     const res = await fetchJsonWithTimeout<TournamentMutationResponse>('/api/tournaments.php?action=save', {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: bodyStr,
       keepalive: keepalive && bodyStr.length < 60000,
       timeoutMs: 15000,
@@ -401,7 +430,33 @@ async function flushTournamentPatch(tournamentId: string, keepalive = false): Pr
       return false;
     }
 
+    // 409: Optimistic lock conflict - drop conflicting patch and refresh latest state from server
+    if (res.status === 409) {
+      offlineQueue.delete(tournamentId);
+      persistQueue();
+      lastSyncErrorGlobal = res.error || 'Dữ liệu vừa thay đổi trên máy chủ, đã tải lại bản mới nhất.';
+      invalidateTournamentPollCache(tournamentId);
+      triggerCloudRefreshNow();
+      return false;
+    }
+
     const curr = offlineQueue.get(tournamentId) || entry;
+
+    // 403 CSRF_INVALID: Refresh CSRF token once if session is still active
+    if (res.status === 403 && res.data?.code === 'CSRF_INVALID') {
+      AuthService.setCsrfToken(null);
+      const user = await AuthService.fetchSessionUserAsync();
+      if (user && AuthService.getCsrfToken()) {
+        offlineQueue.set(tournamentId, {
+          ...curr,
+          needsAuth: false,
+          lastError: undefined,
+        });
+        persistQueue();
+        scheduleFlush(tournamentId, 200);
+        return false;
+      }
+    }
 
     // 401 or 403: Keep changes safely on device so re-login / BTC can sync without losing data
     if (res.status === 401 || res.status === 403) {
@@ -642,10 +697,11 @@ export async function createTournamentCloud(
   initialData: TournamentCloudData
 ): Promise<{ ok: boolean; error?: string }> {
   const reqStartedAt = Date.now();
+  const headers = await buildProtectedPostHeaders(false);
   const res = await fetchJsonWithTimeout<TournamentMutationResponse>('/api/tournaments.php?action=create', {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({
       ...initialData,
       auditLogs: compactAuditLogs(initialData.auditLogs),
@@ -695,10 +751,11 @@ export async function pushTournamentCloud(
 export async function deleteTournamentCloud(tournamentId: string): Promise<{ ok: boolean; error?: string }> {
   if (!tournamentId) return { ok: false, error: 'Thiếu mã giải đấu.' };
 
+  const headers = await buildProtectedPostHeaders(false);
   const res = await fetchJsonWithTimeout<TournamentMutationResponse>('/api/tournaments.php?action=delete', {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ id: tournamentId }),
     timeoutMs: 12000,
   });

@@ -13,59 +13,24 @@ function cleanMobileInput($str) {
     return trim((string)$cleaned);
 }
 
-function getCaptainMatchedTeamIds($pdo, $cleanId, $normTarget, $normCore) {
-    $matchedIds = [];
+function checkRateLimit($pdo, $key, $maxAttempts = 10, $windowSec = 300) {
     try {
-        $stmt = $pdo->query('SELECT teams_json FROM tournaments');
-        while ($row = $stmt->fetch()) {
-            $teams = json_decode($row['teams_json'], true);
-            if (!is_array($teams)) continue;
-            foreach ($teams as $t) {
-                if (empty($t['id'])) continue;
-                $tId = strtolower((string)$t['id']);
-                $tNameNorm = normalizeVi(isset($t['name']) ? $t['name'] : '');
-                $tShortNorm = normalizeVi(isset($t['shortName']) ? $t['shortName'] : '');
-                $tClassNorm = normalizeVi(isset($t['class']) ? $t['class'] : '');
-                $tIdNorm = normalizeVi($t['id']);
-                if (
-                    $tId === $cleanId ||
-                    ($normTarget !== '' && ($tNameNorm === $normTarget || $tShortNorm === $normTarget || $tClassNorm === $normTarget || $tIdNorm === $normTarget)) ||
-                    ($normCore !== '' && (
-                        $tNameNorm === $normCore ||
-                        $tShortNorm === $normCore ||
-                        $tClassNorm === $normCore ||
-                        $tIdNorm === $normCore ||
-                        (strlen($normCore) >= 3 && strpos($tNameNorm, $normCore) !== false)
-                    ))
-                ) {
-                    $matchedIds[$t['id']] = true;
-                }
-            }
-        }
-        $stmt->closeCursor();
-    } catch (Exception $e) {
-        // Ignore if no tournaments table rows yet
-    }
-    return array_keys($matchedIds);
-}
-
-function checkRateLimit($pdo, $key) {
-    try {
-        $stmt = $pdo->prepare('SELECT attempts, last_attempt_at FROM login_attempts WHERE attempt_key = ?');
+        $stmt = $pdo->prepare('SELECT attempts, TIMESTAMPDIFF(SECOND, last_attempt_at, NOW()) AS age_sec FROM login_attempts WHERE attempt_key = ?');
         $stmt->execute([$key]);
         $row = $stmt->fetch();
         $stmt->closeCursor();
         if (!$row) return;
-        $lastTs = strtotime($row['last_attempt_at']);
-        if ($lastTs !== false && (time() - $lastTs) > 300) {
+        $ageSec = isset($row['age_sec']) ? (int)$row['age_sec'] : 0;
+        if ($ageSec > (int)$windowSec) {
             $del = $pdo->prepare('DELETE FROM login_attempts WHERE attempt_key = ?');
             $del->execute([$key]);
             return;
         }
-        if ((int)$row['attempts'] >= 10) {
+        if ((int)$row['attempts'] >= (int)$maxAttempts) {
+            $mins = max(1, (int)ceil($windowSec / 60));
             jsonResponse([
                 'ok' => false,
-                'error' => 'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau 5 phút!',
+                'error' => "Bạn đã thao tác quá nhiều lần. Vui lòng thử lại sau {$mins} phút!",
             ], 429);
         }
     } catch (Exception $e) {
@@ -73,15 +38,15 @@ function checkRateLimit($pdo, $key) {
     }
 }
 
-function recordFailedAttempt($pdo, $key) {
+function recordFailedAttempt($pdo, $key, $windowSec = 300) {
     try {
         $stmt = $pdo->prepare(
             'INSERT INTO login_attempts (attempt_key, attempts, last_attempt_at) VALUES (?, 1, NOW())
              ON DUPLICATE KEY UPDATE
-               attempts = IF(TIMESTAMPDIFF(SECOND, last_attempt_at, NOW()) > 300, 1, attempts + 1),
+               attempts = IF(TIMESTAMPDIFF(SECOND, last_attempt_at, NOW()) > ?, 1, attempts + 1),
                last_attempt_at = NOW()'
         );
-        $stmt->execute([$key]);
+        $stmt->execute([$key, (int)$windowSec]);
     } catch (Exception $e) {
     }
 }
@@ -102,11 +67,13 @@ switch ($action) {
             'ok' => true,
             'authenticated' => $user !== null,
             'user' => sanitizeUser($user),
+            'csrfToken' => $user !== null ? getOrCreateCsrfToken() : null,
         ]);
         break;
 
     case 'login':
         requireMethod('POST');
+        requireJsonAndSameOrigin();
         startSecureSession();
         $body = readJsonBody();
         $rawId = cleanMobileInput(isset($body['identifier']) ? $body['identifier'] : '');
@@ -118,86 +85,43 @@ switch ($action) {
 
         $strippedId = trim(ltrim($rawId, '@'));
         $cleanId = mb_strtolower($strippedId, 'UTF-8');
-        $rateKey = hash('sha256', getClientIp() . '|' . $cleanId);
-        checkRateLimit($pdo, $rateKey);
+        $clientIp = getClientIp();
+        $ipRateKey = hash('sha256', 'login_ip|' . $clientIp);
+        $idRateKey = hash('sha256', 'login_id|' . $clientIp . '|' . $cleanId);
+        checkRateLimit($pdo, $ipRateKey, 25, 300);
+        checkRateLimit($pdo, $idRateKey, 10, 300);
 
-        $emailPrefix = strpos($cleanId, '@') !== false ? trim(explode('@', $cleanId)[0]) : '';
-        $normEmailPrefix = $emailPrefix !== '' ? normalizeVi($emailPrefix) : '';
-        $idWithoutCaptain = trim(preg_replace('/^captain[_.\s-]*/i', '', $strippedId));
-        $normTarget = normalizeVi($strippedId);
-        $normCore = normalizeVi($idWithoutCaptain);
-        $matchedTeamIds = getCaptainMatchedTeamIds($pdo, $cleanId, $normTarget, $normCore);
-
-        $stmt = $pdo->query('SELECT * FROM users WHERE is_active = 1');
-        $allUsers = $stmt->fetchAll();
+        $altCaptain = 'captain_' . preg_replace('/[^a-z0-9]/', '', preg_replace('/^captain[_.\s-]*/i', '', $cleanId));
+        $stmt = $pdo->prepare(
+            'SELECT * FROM users
+             WHERE is_active = 1
+               AND (LOWER(username) = ? OR LOWER(email) = ? OR (role = "TEAM_MANAGER" AND LOWER(username) = ?))
+             ORDER BY CASE WHEN LOWER(username) = ? OR LOWER(email) = ? THEN 0 ELSE 1 END
+             LIMIT 1'
+        );
+        $stmt->execute([$cleanId, $cleanId, $altCaptain, $cleanId, $cleanId]);
+        $candidate = $stmt->fetch();
         $stmt->closeCursor();
 
         $authenticatedUser = null;
-        foreach ($allUsers as $u) {
-            $uUserLower = mb_strtolower((string)$u['username'], 'UTF-8');
-            $uEmailLower = mb_strtolower((string)$u['email'], 'UTF-8');
-            $uNorm = normalizeVi($u['username']);
-            $uCore = preg_replace('/^captain/', '', $uNorm);
-            $uFullNorm = normalizeVi($u['full_name']);
-            $uTeamNorm = normalizeVi(isset($u['team_name']) ? $u['team_name'] : '');
-            $uTeamId = isset($u['team_id']) ? (string)$u['team_id'] : '';
-
-            $matchUsername = (
-                $uUserLower === $cleanId ||
-                ($emailPrefix !== '' && $uUserLower === $emailPrefix) ||
-                ($normTarget !== '' && $uNorm === $normTarget) ||
-                ($normEmailPrefix !== '' && $uNorm === $normEmailPrefix) ||
-                ($normCore !== '' && ($uCore === $normCore || $uNorm === ('captain' . $normCore) || $uUserLower === ('captain_' . $normCore)))
-            );
-
-            $matchEmail = (
-                $uEmailLower === $cleanId ||
-                ($emailPrefix !== '' && $uUserLower === $emailPrefix && (substr($cleanId, -13) === '@ctuet.edu.vn' || substr($cleanId, -10) === '@itftms.vn'))
-            );
-
-            $matchFullName = (
-                ($normTarget !== '' && $uFullNorm === $normTarget) ||
-                ($normEmailPrefix !== '' && $uFullNorm === $normEmailPrefix) ||
-                ($normCore !== '' && $uFullNorm === $normCore) ||
-                ($normCore !== '' && strlen($normCore) >= 3 && strpos($uFullNorm, $normCore) !== false)
-            );
-
-            $matchCaptain = false;
-            if ($u['role'] === 'TEAM_MANAGER') {
-                $matchCaptain = (
-                    ($uTeamId !== '' && in_array($uTeamId, $matchedTeamIds, true)) ||
-                    ($uTeamId !== '' && (strtolower($uTeamId) === $cleanId || normalizeVi($uTeamId) === $normTarget || normalizeVi($uTeamId) === $normCore)) ||
-                    ($uTeamNorm !== '' && (
-                        ($normTarget !== '' && $uTeamNorm === $normTarget) ||
-                        ($normCore !== '' && $uTeamNorm === $normCore) ||
-                        ($normCore !== '' && strlen($normCore) >= 3 && strpos($uTeamNorm, $normCore) !== false)
-                    ))
-                );
-            }
-
-            if (!$matchUsername && !$matchEmail && !$matchFullName && !$matchCaptain) {
-                continue;
-            }
-
-            if (verifyAndUpgradePassword($pdo, $u, $password)) {
-                $authenticatedUser = $u;
-                break;
-            }
+        if ($candidate && verifyAndUpgradePassword($pdo, $candidate, $password)) {
+            $authenticatedUser = $candidate;
+        } elseif (!$candidate) {
+            // Dummy verify để cân bằng thời gian phản hồi, tránh dò tìm tài khoản
+            password_verify($password, '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG');
         }
 
         if (!$authenticatedUser) {
-            recordFailedAttempt($pdo, $rateKey);
+            recordFailedAttempt($pdo, $ipRateKey, 300);
+            recordFailedAttempt($pdo, $idRateKey, 300);
             jsonResponse([
                 'ok' => false,
-                'error' => 'Tên đăng nhập hoặc mật khẩu không chính xác! Vui lòng kiểm tra lại (tài khoản và mật khẩu phải được tạo trong CSDL SQL hoặc qua Admin).',
+                'error' => 'Tên đăng nhập/email hoặc mật khẩu không chính xác!',
             ], 401);
         }
 
-        clearFailedAttempts($pdo, $rateKey);
-        if (function_exists('session_regenerate_id')) {
-            @session_regenerate_id(true);
-        }
-        $_SESSION['user_id'] = $authenticatedUser['id'];
+        clearFailedAttempts($pdo, $idRateKey);
+        bindUserToSession($authenticatedUser);
 
         writeAuthAuditLog(
             $pdo,
@@ -211,12 +135,17 @@ switch ($action) {
         jsonResponse([
             'ok' => true,
             'user' => sanitizeUser($authenticatedUser),
+            'csrfToken' => getOrCreateCsrfToken(),
         ]);
         break;
 
     case 'register':
         requireMethod('POST');
+        requireJsonAndSameOrigin();
         startSecureSession();
+        $regRateKey = hash('sha256', 'register_ip|' . getClientIp());
+        checkRateLimit($pdo, $regRateKey, 5, 900);
+
         $body = readJsonBody();
 
         $fullName = trim((string)(isset($body['fullName']) ? $body['fullName'] : ''));
@@ -241,15 +170,14 @@ switch ($action) {
             jsonResponse(['ok' => false, 'error' => 'Mật khẩu đăng ký phải có tối thiểu 6 ký tự!'], 400);
         }
 
-        $chk = $pdo->prepare('SELECT id, username, email FROM users WHERE LOWER(username) = ? OR LOWER(email) = ? LIMIT 1');
+        recordFailedAttempt($pdo, $regRateKey, 900);
+
+        $chk = $pdo->prepare('SELECT id FROM users WHERE LOWER(username) = ? OR LOWER(email) = ? LIMIT 1');
         $chk->execute([$cleanUsername, $cleanEmail]);
         $dup = $chk->fetch();
         $chk->closeCursor();
         if ($dup) {
-            if (strtolower($dup['username']) === $cleanUsername) {
-                jsonResponse(['ok' => false, 'error' => 'Tên tài khoản "' . $cleanUsername . '" đã tồn tại!'], 409);
-            }
-            jsonResponse(['ok' => false, 'error' => 'Email "' . $cleanEmail . '" đã được đăng ký trong hệ thống!'], 409);
+            jsonResponse(['ok' => false, 'error' => 'Tên tài khoản hoặc email này đã được sử dụng!'], 409);
         }
 
         // Đăng ký công khai chỉ được gán vai trò STUDENT
@@ -268,10 +196,7 @@ switch ($action) {
         $created = $stmt->fetch();
         $stmt->closeCursor();
 
-        if (function_exists('session_regenerate_id')) {
-            @session_regenerate_id(true);
-        }
-        $_SESSION['user_id'] = $newId;
+        bindUserToSession($created);
 
         writeAuthAuditLog(
             $pdo,
@@ -282,12 +207,16 @@ switch ($action) {
             'Tài khoản @' . $cleanUsername . ' đã đăng ký mới trên hệ thống.'
         );
 
-        jsonResponse(['ok' => true, 'user' => sanitizeUser($created)]);
+        jsonResponse([
+            'ok' => true,
+            'user' => sanitizeUser($created),
+            'csrfToken' => getOrCreateCsrfToken(),
+        ]);
         break;
 
     case 'logout':
         requireMethod('POST');
-        startSecureSession();
+        requireCsrfAndOrigin();
         $user = currentSessionUser($pdo);
         if ($user) {
             writeAuthAuditLog(
@@ -302,15 +231,26 @@ switch ($action) {
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
-            setcookie(
-                session_name(),
-                '',
-                time() - 42000,
-                $params['path'],
-                $params['domain'],
-                $params['secure'],
-                $params['httponly']
-            );
+            if (PHP_VERSION_ID >= 70300) {
+                setcookie(session_name(), '', [
+                    'expires' => time() - 42000,
+                    'path' => $params['path'],
+                    'domain' => $params['domain'],
+                    'secure' => $params['secure'],
+                    'httponly' => $params['httponly'],
+                    'samesite' => isset($params['samesite']) && $params['samesite'] !== '' ? $params['samesite'] : 'Lax',
+                ]);
+            } else {
+                setcookie(
+                    session_name(),
+                    '',
+                    time() - 42000,
+                    $params['path'],
+                    $params['domain'],
+                    $params['secure'],
+                    $params['httponly']
+                );
+            }
         }
         @session_destroy();
         jsonResponse(['ok' => true]);
@@ -327,6 +267,7 @@ switch ($action) {
 
     case 'create_staff':
         requireMethod('POST');
+        requireCsrfAndOrigin();
         $actor = requireOrganizerOrAdmin($pdo);
         $body = readJsonBody();
 
@@ -416,6 +357,7 @@ switch ($action) {
 
     case 'create_captain':
         requireMethod('POST');
+        requireCsrfAndOrigin();
         $actor = requireOrganizerOrAdmin($pdo);
         $body = readJsonBody();
 
@@ -442,15 +384,34 @@ switch ($action) {
             $email = $cleanUsername . '@ctuet.edu.vn';
         }
 
-        $find = $pdo->prepare('SELECT * FROM users WHERE team_id = ? OR LOWER(username) = ? LIMIT 1');
-        $find->execute([$teamId, $cleanUsername]);
-        $existing = $find->fetch();
-        $find->closeCursor();
+        // Kiểm tra trùng username với tài khoản đặc quyền hoặc đội khác
+        $byUserStmt = $pdo->prepare('SELECT * FROM users WHERE LOWER(username) = ? LIMIT 1');
+        $byUserStmt->execute([$cleanUsername]);
+        $byUser = $byUserStmt->fetch();
+        $byUserStmt->closeCursor();
+        if ($byUser) {
+            if ($byUser['role'] !== 'TEAM_MANAGER' || (!empty($byUser['team_id']) && (string)$byUser['team_id'] !== $teamId)) {
+                jsonResponse(['ok' => false, 'error' => 'Tên đăng nhập này đã thuộc về một tài khoản khác trong hệ thống!'], 409);
+            }
+        }
+
+        $byTeamStmt = $pdo->prepare('SELECT * FROM users WHERE team_id = ? LIMIT 1');
+        $byTeamStmt->execute([$teamId]);
+        $byTeam = $byTeamStmt->fetch();
+        $byTeamStmt->closeCursor();
+        if ($byTeam && $byTeam['role'] !== 'TEAM_MANAGER') {
+            jsonResponse(['ok' => false, 'error' => 'Đội bóng này đang liên kết với tài khoản đặc quyền khác, không thể ghi đè!'], 409);
+        }
+        if ($byTeam && $byUser && $byTeam['id'] !== $byUser['id']) {
+            jsonResponse(['ok' => false, 'error' => 'Tên đăng nhập này đã thuộc về một tài khoản khác trong hệ thống!'], 409);
+        }
+
+        $existing = $byTeam ? $byTeam : $byUser;
 
         $hash = password_hash($password, PASSWORD_BCRYPT);
         $avatar = 'https://api.dicebear.com/7.x/bottts/svg?seed=' . urlencode($cleanUsername);
 
-        if ($existing) {
+        if ($existing && $existing['role'] === 'TEAM_MANAGER') {
             $up = $pdo->prepare(
                 'UPDATE users SET username = ?, password_hash = ?, full_name = ?, role = "TEAM_MANAGER", phone = ?, team_id = ?, team_name = ? WHERE id = ?'
             );
@@ -492,6 +453,7 @@ switch ($action) {
 
     case 'reset_password':
         requireMethod('POST');
+        requireCsrfAndOrigin();
         $actor = requireOrganizerOrAdmin($pdo);
         $body = readJsonBody();
 
@@ -530,6 +492,10 @@ switch ($action) {
         $up = $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
         $up->execute([$hash, $userId]);
 
+        if ($userId === $actor['id']) {
+            $_SESSION['pw_sig'] = computePasswordSessionSig($hash);
+        }
+
         writeAuthAuditLog(
             $pdo,
             $actor['full_name'],
@@ -544,6 +510,7 @@ switch ($action) {
 
     case 'delete_user':
         requireMethod('POST');
+        requireCsrfAndOrigin();
         $actor = requireOrganizerOrAdmin($pdo);
         $body = readJsonBody();
         $userId = trim((string)(isset($body['userId']) ? $body['userId'] : ''));

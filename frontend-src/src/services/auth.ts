@@ -9,7 +9,10 @@ interface AuthApiPayload {
   user?: UserAccount;
   users?: UserAccount[];
   deletedUser?: UserAccount;
+  csrfToken?: string | null;
 }
+
+let csrfTokenMemory: string | null = null;
 
 /**
  * ITFTMS 2026 - Authentication Service (PHP Session + MySQL)
@@ -19,6 +22,20 @@ interface AuthApiPayload {
 export class AuthService {
   private static get isClient(): boolean {
     return typeof window !== 'undefined';
+  }
+
+  static getCsrfToken(): string | null {
+    return csrfTokenMemory;
+  }
+
+  static setCsrfToken(token?: string | null): void {
+    csrfTokenMemory = token ? String(token) : null;
+  }
+
+  static async ensureCsrfTokenAsync(): Promise<string | null> {
+    if (csrfTokenMemory) return csrfTokenMemory;
+    await this.fetchSessionUserAsync();
+    return csrfTokenMemory;
   }
 
   static clearLegacyLocalAuth(): void {
@@ -46,18 +63,42 @@ export class AuthService {
     options: { method?: 'GET' | 'POST'; body?: unknown; timeoutMs?: number } = {}
   ) {
     const { method = 'GET', body, timeoutMs = 10000 } = options;
-    return fetchJsonWithTimeout<AuthApiPayload>(`/api/auth.php?action=${action}`, {
+    const headers: Record<string, string> = {};
+    let serializedBody: string | undefined;
+
+    if (method === 'POST') {
+      headers['Content-Type'] = 'application/json';
+      serializedBody = JSON.stringify(body ?? {});
+      if (action !== 'login' && action !== 'register') {
+        const csrfToken = csrfTokenMemory || (await this.ensureCsrfTokenAsync());
+        if (csrfToken) {
+          headers['X-CSRF-Token'] = csrfToken;
+        }
+      }
+    }
+
+    const res = await fetchJsonWithTimeout<AuthApiPayload>(`/api/auth.php?action=${action}`, {
       method,
       credentials: 'same-origin',
       cache: 'no-store',
       timeoutMs,
-      ...(body !== undefined
+      ...(method === 'POST'
         ? {
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
+            headers,
+            body: serializedBody,
           }
         : {}),
     });
+
+    if (res.data && 'csrfToken' in res.data) {
+      if (typeof res.data.csrfToken === 'string' && res.data.csrfToken) {
+        this.setCsrfToken(res.data.csrfToken);
+      } else if (res.data.csrfToken === null && action === 'me' && !res.data.authenticated) {
+        this.setCsrfToken(null);
+      }
+    }
+
+    return res;
   }
 
   static async fetchSessionUserAsync(): Promise<UserAccount | null> {
@@ -120,6 +161,7 @@ export class AuthService {
   static async logoutAsync(): Promise<void> {
     if (!this.isClient) return;
     await this.requestAuthJson('logout', { method: 'POST', timeoutMs: 5000 });
+    this.setCsrfToken(null);
     this.clearLegacyLocalAuth();
   }
 

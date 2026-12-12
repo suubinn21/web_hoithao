@@ -50,5 +50,36 @@ web_hoithao/
 │   └── _next/             # Static assets sau khi build Next.js
 └── sql/
     └── database.sql       # Script khởi tạo cơ sở dữ liệu MySQL/MariaDB
+```
+
+---
+
+## Triển khai tự động qua FTP (DirectAdmin / 123host)
+
+Dự án đã tích hợp sẵn luồng build và đẩy code lên DirectAdmin Hosting cho tên miền `chothuexektpm.id.vn`:
+
+1. **Cấu hình tài khoản FTP trên DirectAdmin:**
+   - Chọn thư mục gốc là **Domain** (một cấp trên `public_html`) để đồng bộ vào đường dẫn `/public_html/`.
+   - Luôn sử dụng mật khẩu mạnh ngẫu nhiên ≥ 16 ký tự (tuyệt đối không dùng mật khẩu ngắn/dễ đoán).
+
+2. **GitHub Actions Auto-Deploy ([deploy-ftp.yml](.github/workflows/deploy-ftp.yml)):**
+   - Tự động build `frontend-src/`, kiểm tra cú pháp PHP (`php -l`), đồng bộ sang `public_html/` và upload qua FTP khi push lên nhánh `main` (hoặc chạy tay qua `workflow_dispatch`).
+   - **File `public_html/api/config.php` được loại trừ (`exclude`) tự động** để không bao giờ ghi đè thông tin kết nối MySQL thật trên hosting.
+   - Thêm các Secrets trong **Repo → Settings → Secrets and variables → Actions**:
+     - `FTP_SERVER`: `free02.123host.vn`
+     - `FTP_USERNAME`: `deployAI@chothuexektpm.id.vn`
+     - `FTP_PASSWORD`: *(mật khẩu FTP mạnh bạn đã đặt trên DirectAdmin)*
+     - `FTP_PROTOCOL`: `ftps` *(hoặc đổi thành `ftp` nếu gói hosting không bật FTP over TLS)*
+
+3. **Build & Deploy thủ công từ máy cục bộ (dự phòng):**
+   ```bash
+   # Chỉ build & đồng bộ frontend-src/out -> public_html (giữ nguyên api/ và .htaccess)
+   bash scripts/sync-build.sh
+
+   # Hoặc deploy qua lftp bằng cấu hình cục bộ
+   cp .env.deploy.example .env.deploy.local
+   # (Điền FTP_PASS thật vào .env.deploy.local, sau đó chạy:)
+   bash scripts/deploy-ftp.sh
+   ```
 
 

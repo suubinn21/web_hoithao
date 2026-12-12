@@ -145,16 +145,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </span>
               </div>
               <h2 className="text-lg font-black text-slate-900">
-                {tab === 'login' ? 'Đăng Nhập Tài Khoản' : 'Đăng Ký Tài Khoảng Người Xem '}
+                {tab === 'login' ? 'Đăng Nhập Tài Khoản' : 'Đăng Ký Tài Khoản Người Xem'}
               </h2>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={() => {
               SoundFX.playClick();
               onClose();
             }}
+            aria-label="Đóng hộp thoại đăng nhập"
             className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition-colors"
           >
             <X className="w-5 h-5" />
@@ -185,6 +187,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <div className="px-6 pt-4">
           <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-2xl border border-slate-200">
             <button
+              type="button"
               onClick={() => {
                 SoundFX.playClick();
                 setTab('login');
@@ -200,6 +203,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 SoundFX.playClick();
                 setTab('register');
@@ -221,18 +225,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <div>
               <form onSubmit={handleLoginSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Tên đăng nhập, Email hoặc Tên Đội Bóng
+                  <label htmlFor="auth-login-identifier" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Tên đăng nhập hoặc Email
                   </label>
                   <div className="relative">
                     <User className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
                     <input
+                      id="auth-login-identifier"
+                      name="identifier"
                       type="text"
                       required
                       value={loginIdentifier}
                       onChange={(e) => setLoginIdentifier(e.target.value)}
                       onBlur={() => setLoginIdentifier((prev) => prev.trim())}
-                      placeholder="Nhập tên đăng nhập, email hoặc tên đội bóng..."
+                      placeholder="Nhập tên đăng nhập hoặc email (vd: captain_ktpm23)..."
                       autoComplete="username"
                       autoCapitalize="none"
                       autoCorrect="off"
@@ -244,12 +250,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label htmlFor="auth-login-password" className="block text-xs font-bold text-slate-700 mb-1.5">
                     Mật khẩu
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
                     <input
+                      id="auth-login-password"
+                      name="password"
                       type={showPassword ? 'text' : 'password'}
                       required
                       value={loginPassword}
@@ -266,6 +274,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                       className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -292,12 +301,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           ) : (
             <form onSubmit={handleRegisterSubmit} className="space-y-3.5 max-h-[60vh] overflow-y-auto pr-1">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="auth-reg-fullname" className="block text-xs font-bold text-slate-700 mb-1">
                   Họ và tên người dùng <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
                   <input
+                    id="auth-reg-fullname"
+                    name="fullName"
                     type="text"
                     required
                     value={regFullName}
@@ -310,10 +321,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="auth-reg-username" className="block text-xs font-bold text-slate-700 mb-1">
                     Tên tài khoản (Username) <span className="text-red-500">*</span>
                   </label>
                   <input
+                    id="auth-reg-username"
+                    name="username"
                     type="text"
                     required
                     value={regUsername}
@@ -324,10 +337,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="auth-reg-email" className="block text-xs font-bold text-slate-700 mb-1">
                     Email liên hệ <span className="text-red-500">*</span>
                   </label>
                   <input
+                    id="auth-reg-email"
+                    name="email"
                     type="email"
                     required
                     value={regEmail}
@@ -350,10 +365,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="auth-reg-studentid" className="block text-xs font-bold text-slate-700 mb-1">
                     Mã Số Sinh Viên
                   </label>
                   <input
+                    id="auth-reg-studentid"
+                    name="studentId"
                     type="text"
                     value={regStudentId}
                     onChange={(e) => setRegStudentId(e.target.value)}
@@ -363,10 +380,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label htmlFor="auth-reg-class" className="block text-xs font-bold text-slate-700 mb-1">
                     Lớp
                   </label>
                   <input
+                    id="auth-reg-class"
+                    name="class"
                     type="text"
                     value={regClass}
                     onChange={(e) => setRegClass(e.target.value)}
@@ -377,12 +396,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label htmlFor="auth-reg-password" className="block text-xs font-bold text-slate-700 mb-1">
                   Mật khẩu <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
                   <input
+                    id="auth-reg-password"
+                    name="password"
                     type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
@@ -394,6 +415,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                     className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

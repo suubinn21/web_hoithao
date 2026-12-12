@@ -3,8 +3,34 @@ import './globals.css';
 import { SportsBackground } from '@/components/layout/SportsBackground';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://chothuexektpm.id.vn'),
   title: 'ITFTMS 2026 - Hệ Thống Quản Lý Hội Thao Khoa CNTT 2026',
-  description: 'Hệ thống quản lý, điều hành và cổng thông tin trực tiếp Giải bóng đá Khoa Công nghệ Thông tin',
+  description: 'Hệ thống quản lý, điều hành và cổng thông tin trực tiếp Giải thể thao Khoa Công nghệ Thông tin',
+  icons: {
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+  },
+  openGraph: {
+    title: 'ITFTMS 2026 - Hệ Thống Quản Lý Hội Thao Khoa CNTT 2026',
+    description: 'Hệ thống quản lý, điều hành và cổng thông tin trực tiếp Giải thể thao Khoa Công nghệ Thông tin',
+    url: 'https://chothuexektpm.id.vn',
+    siteName: 'ITFTMS 2026',
+    locale: 'vi_VN',
+    type: 'website',
+    images: [
+      {
+        url: '/images/tournament-hero.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'ITFTMS 2026 - Hệ Thống Quản Lý Hội Thao Khoa CNTT',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'ITFTMS 2026 - Hệ Thống Quản Lý Hội Thao Khoa CNTT 2026',
+    description: 'Hệ thống quản lý, điều hành và cổng thông tin trực tiếp Giải thể thao Khoa Công nghệ Thông tin',
+    images: ['/images/tournament-hero.jpg'],
+  },
 };
 
 export const viewport: Viewport = {

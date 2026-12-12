@@ -124,9 +124,21 @@ export const buildVenuesForSport = (
     sportType === 'BADMINTON' || sportType === 'VOLLEYBALL'
       ? 'Nhà thi đấu / Khu thể thao CTUT'
       : 'Khu thể thao sinh viên CTUT';
+  const isMismatchedForFootball = (name?: string) =>
+    /^Sân\s+(Bóng Chuyền|Cầu Lông)\b/i.test((name || '').trim());
 
   if (Array.isArray(existing) && existing.length > 0 && sportType === 'FOOTBALL') {
-    const out = [...existing];
+    const out = existing.map((v, i) => {
+      const idx = i + 1;
+      if (isMismatchedForFootball(v.name)) {
+        return {
+          ...v,
+          name: `${prefix} ${idx}`,
+          location: defaultLoc,
+        };
+      }
+      return v;
+    });
     while (out.length < safeCount) {
       const idx = out.length + 1;
       out.push({
@@ -142,7 +154,9 @@ export const buildVenuesForSport = (
   return Array.from({ length: safeCount }, (_, i) => {
     const idx = i + 1;
     const prev = existing?.[i];
-    if (prev && (!sportType || sportType === 'FOOTBALL')) return prev;
+    if (prev && (!sportType || sportType === 'FOOTBALL') && !isMismatchedForFootball(prev.name)) {
+      return prev;
+    }
     return {
       id: prev?.id || `V${String(idx).padStart(2, '0')}`,
       name: `${prefix} ${idx}`,

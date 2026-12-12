@@ -5,6 +5,10 @@
  */
 require_once __DIR__ . '/config.php';
 
+@ini_set('display_errors', '0');
+@ini_set('log_errors', '1');
+error_reporting(E_ALL);
+
 date_default_timezone_set(defined('APP_TIMEZONE') ? APP_TIMEZONE : 'Asia/Ho_Chi_Minh');
 
 header('Content-Type: application/json; charset=utf-8');
@@ -52,9 +56,18 @@ function jsonResponse($data, $statusCode = 200) {
     exit;
 }
 
-function readJsonBody() {
-    $raw = file_get_contents('php://input');
-    if ($raw === false || trim($raw) === '') {
+function readJsonBody($maxBytes = 2097152) {
+    if (isset($_SERVER['CONTENT_LENGTH']) && (int)$_SERVER['CONTENT_LENGTH'] > $maxBytes) {
+        jsonResponse(['ok' => false, 'error' => 'Payload dữ liệu gửi lên vượt quá giới hạn cho phép (2MB).'], 413);
+    }
+    $raw = file_get_contents('php://input', false, null, 0, $maxBytes + 1);
+    if ($raw === false) {
+        return [];
+    }
+    if (strlen($raw) > $maxBytes) {
+        jsonResponse(['ok' => false, 'error' => 'Payload dữ liệu gửi lên vượt quá giới hạn cho phép (2MB).'], 413);
+    }
+    if (trim($raw) === '') {
         return [];
     }
     $decoded = json_decode($raw, true);
@@ -72,14 +85,88 @@ function requireMethod($expectedMethod) {
 }
 
 function getClientIp() {
-    $keys = ['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR'];
-    foreach ($keys as $k) {
-        if (!empty($_SERVER[$k])) {
-            $parts = explode(',', $_SERVER[$k]);
-            return trim($parts[0]);
+    if (defined('TRUST_PROXY_HEADERS') && TRUST_PROXY_HEADERS === true) {
+        $keys = ['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR'];
+        foreach ($keys as $k) {
+            if (!empty($_SERVER[$k])) {
+                $parts = explode(',', $_SERVER[$k]);
+                $candidate = trim($parts[0]);
+                if (filter_var($candidate, FILTER_VALIDATE_IP)) {
+                    return $candidate;
+                }
+            }
         }
     }
-    return '0.0.0.0';
+    $remote = isset($_SERVER['REMOTE_ADDR']) ? trim((string)$_SERVER['REMOTE_ADDR']) : '';
+    return filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '0.0.0.0';
+}
+
+function computePasswordSessionSig($hash) {
+    return hash_hmac('sha256', (string)$hash, 'ITFTMS_PW_SIG_V1');
+}
+
+function getOrCreateCsrfToken() {
+    startSecureSession();
+    if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function bindUserToSession($userRow) {
+    startSecureSession();
+    if (function_exists('session_regenerate_id')) {
+        @session_regenerate_id(true);
+    }
+    $_SESSION['user_id'] = $userRow['id'];
+    $_SESSION['pw_sig'] = computePasswordSessionSig(isset($userRow['password_hash']) ? $userRow['password_hash'] : '');
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+function requireJsonAndSameOrigin() {
+    $contentType = '';
+    if (!empty($_SERVER['CONTENT_TYPE'])) {
+        $contentType = (string)$_SERVER['CONTENT_TYPE'];
+    } elseif (!empty($_SERVER['HTTP_CONTENT_TYPE'])) {
+        $contentType = (string)$_SERVER['HTTP_CONTENT_TYPE'];
+    }
+    if (stripos($contentType, 'application/json') === false) {
+        jsonResponse(['ok' => false, 'error' => 'Yêu cầu định dạng Content-Type: application/json.'], 415);
+    }
+
+    $sourceUrl = '';
+    if (!empty($_SERVER['HTTP_ORIGIN'])) {
+        $sourceUrl = (string)$_SERVER['HTTP_ORIGIN'];
+    } elseif (!empty($_SERVER['HTTP_REFERER'])) {
+        $sourceUrl = (string)$_SERVER['HTTP_REFERER'];
+    }
+
+    if ($sourceUrl !== '' && !empty($_SERVER['HTTP_HOST'])) {
+        $parsedSrc = @parse_url($sourceUrl);
+        $parsedHost = @parse_url('http://' . (string)$_SERVER['HTTP_HOST']);
+        $srcHost = isset($parsedSrc['host']) ? strtolower($parsedSrc['host']) : '';
+        $expectedHost = isset($parsedHost['host']) ? strtolower($parsedHost['host']) : '';
+        $srcPort = isset($parsedSrc['port']) ? (int)$parsedSrc['port'] : null;
+        $expectedPort = isset($parsedHost['port']) ? (int)$parsedHost['port'] : null;
+
+        if ($srcHost === '' || $expectedHost === '' || $srcHost !== $expectedHost || ($expectedPort !== null && $srcPort !== null && $srcPort !== $expectedPort)) {
+            jsonResponse(['ok' => false, 'error' => 'Yêu cầu bị từ chối do khác nguồn (Cross-Origin).'], 403);
+        }
+    }
+}
+
+function requireCsrfAndOrigin() {
+    requireJsonAndSameOrigin();
+    startSecureSession();
+    $headerToken = isset($_SERVER['HTTP_X_CSRF_TOKEN']) ? trim((string)$_SERVER['HTTP_X_CSRF_TOKEN']) : '';
+    $sessionToken = isset($_SESSION['csrf_token']) ? (string)$_SESSION['csrf_token'] : '';
+    if ($sessionToken === '' || $headerToken === '' || !hash_equals($sessionToken, $headerToken)) {
+        jsonResponse([
+            'ok' => false,
+            'code' => 'CSRF_INVALID',
+            'error' => 'Phiên bảo mật (CSRF) không hợp lệ hoặc đã hết hạn. Vui lòng tải lại trang!',
+        ], 403);
+    }
 }
 
 function getDb() {
@@ -199,6 +286,15 @@ function currentSessionUser($pdo) {
         $_SESSION = [];
         return null;
     }
+    $expectedSig = computePasswordSessionSig(isset($user['password_hash']) ? $user['password_hash'] : '');
+    if (!empty($_SESSION['pw_sig'])) {
+        if (!hash_equals((string)$_SESSION['pw_sig'], $expectedSig)) {
+            $_SESSION = [];
+            return null;
+        }
+    } else {
+        $_SESSION['pw_sig'] = $expectedSig;
+    }
     return $user;
 }
 
@@ -229,7 +325,7 @@ function requireOrganizerOrAdmin($pdo) {
  * - Hỗ trợ định dạng sha256$salt$hash và tự động nâng cấp lên Bcrypt
  * - KHÔNG hỗ trợ mật khẩu rỗng hay mật khẩu mặc định cứng
  */
-function verifyAndUpgradePassword($pdo, $userRow, $plainPassword) {
+function verifyAndUpgradePassword($pdo, &$userRow, $plainPassword) {
     $plain = trim((string)$plainPassword);
     $stored = isset($userRow['password_hash']) ? trim((string)$userRow['password_hash']) : '';
 
@@ -243,6 +339,7 @@ function verifyAndUpgradePassword($pdo, $userRow, $plainPassword) {
             $newHash = password_hash($plain, PASSWORD_BCRYPT);
             $up = $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
             $up->execute([$newHash, $userRow['id']]);
+            $userRow['password_hash'] = $newHash;
         }
         return true;
     }
@@ -253,6 +350,7 @@ function verifyAndUpgradePassword($pdo, $userRow, $plainPassword) {
             $newHash = password_hash($plain, PASSWORD_BCRYPT);
             $up = $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
             $up->execute([$newHash, $userRow['id']]);
+            $userRow['password_hash'] = $newHash;
             return true;
         }
         return false;
@@ -267,6 +365,7 @@ function verifyAndUpgradePassword($pdo, $userRow, $plainPassword) {
                 $newHash = password_hash($plain, PASSWORD_BCRYPT);
                 $up = $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
                 $up->execute([$newHash, $userRow['id']]);
+                $userRow['password_hash'] = $newHash;
                 return true;
             }
         }

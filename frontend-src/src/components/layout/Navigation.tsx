@@ -72,7 +72,7 @@ export const Navigation: React.FC<NavigationProps> = ({
     { key: 'schedule' as TabKey, label: 'Lịch đấu & kết quả', icon: CalendarDays },
     { key: 'standings' as TabKey, label: 'Bảng Xếp Hạng', icon: Trophy },
     ...(!isSingleLeague ? [{ key: 'bracket' as TabKey, label: isDirectKnockout ? 'Nhánh Đấu' : 'Vòng Loại', icon: GitFork }] : []),
-    { key: 'teams' as TabKey, label: 'quản lý đội bóng', icon: Users },
+    { key: 'teams' as TabKey, label: 'Quản Lý Đội Bóng', icon: Users },
     ...(canManageDraw
       ? [{
           key: 'draw' as TabKey,
@@ -109,12 +109,12 @@ export const Navigation: React.FC<NavigationProps> = ({
 
   return (
     <nav className="hidden md:block bg-white border-b border-slate-200 sticky top-18 sm:top-20 z-40 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-2 overflow-x-auto py-2.5 no-scrollbar scroll-smooth">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6">
+        <div className="flex items-center gap-1.5 overflow-x-auto py-2 no-scrollbar scroll-smooth">
           {onBackToPortal && (
             <button
               onClick={onBackToPortal}
-              className="shrink-0 flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 whitespace-nowrap transition-all shadow-xs active:scale-95"
+              className="shrink-0 flex items-center gap-1.5 min-h-[38px] px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 whitespace-nowrap transition-all shadow-xs active:scale-95"
               title="Trở về cổng danh sách các giải đấu"
             >
               <LayoutGrid className="w-4 h-4 text-sky-600 shrink-0" />
@@ -129,8 +129,8 @@ export const Navigation: React.FC<NavigationProps> = ({
               <button
                 key={item.key}
                 onClick={() => onTabChange(item.key)}
-                className={`shrink-0 relative flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap active:scale-95 ${isActive
-                    ? 'bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-600 text-white shadow-md shadow-blue-500/20 font-black scale-[1.02]'
+                className={`shrink-0 relative flex items-center gap-1.5 min-h-[38px] px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap active:scale-95 ${isActive
+                    ? 'bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-600 text-white shadow-md shadow-blue-500/20 font-black'
                     : 'text-slate-600 hover:text-blue-700 hover:bg-blue-50/70 border border-transparent hover:border-blue-100'
                   }`}
               >

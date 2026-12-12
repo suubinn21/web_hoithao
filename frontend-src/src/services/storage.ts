@@ -13,7 +13,7 @@ import {
   PaidFineRecord,
   getGroupLetters,
 } from '@/types';
-import { ScheduleEngine, DEFAULT_STUDENT_SCHEDULE_CONFIG } from './scheduleEngine';
+import { ScheduleEngine, DEFAULT_STUDENT_SCHEDULE_CONFIG, buildVenuesForSport } from './scheduleEngine';
 import { SecureStorage } from '@/utils/secureStorage';
 
 const STORAGE_KEYS = {
@@ -157,32 +157,49 @@ export class StorageService {
 
   static getVenues(): Venue[] {
     if (!this.isClient) return defaultVenues;
-    const data = localStorage.getItem(STORAGE_KEYS.VENUES);
+    const tour = this.getTournament();
+    const sportType = tour?.sportType || 'FOOTBALL';
+    const key = this.getScopedKey(STORAGE_KEYS.VENUES);
+    const data = localStorage.getItem(key);
+    const makeDefaultForSport = (): Venue[] => {
+      if (sportType !== 'FOOTBALL') {
+        return buildVenuesForSport(Math.max(4, tour?.numberOfVenues || 4), sportType);
+      }
+      return defaultVenues.map((v) => ({ ...v }));
+    };
     if (!data) {
-      this.saveVenues(defaultVenues);
-      return defaultVenues;
+      const defaults = makeDefaultForSport();
+      this.saveVenues(defaults);
+      return defaults;
     }
     try {
       const parsed: Venue[] = JSON.parse(data);
-      let changed = false;
-      for (const def of defaultVenues) {
-        if (!parsed.some((v) => v.id === def.id || v.name === def.name)) {
-          parsed.push(def);
-          changed = true;
-        }
+      if (!Array.isArray(parsed) || parsed.length === 0) {
+        const defaults = makeDefaultForSport();
+        this.saveVenues(defaults);
+        return defaults;
       }
-      if (changed) {
-        this.saveVenues(parsed);
+      if (sportType === 'FOOTBALL') {
+        let changed = false;
+        for (const def of defaultVenues) {
+          if (!parsed.some((v) => v.id === def.id || v.name === def.name)) {
+            parsed.push(def);
+            changed = true;
+          }
+        }
+        if (changed) {
+          this.saveVenues(parsed);
+        }
       }
       return parsed;
     } catch {
-      return defaultVenues;
+      return makeDefaultForSport();
     }
   }
 
   static saveVenues(venues: Venue[]): void {
     if (!this.isClient) return;
-    localStorage.setItem(STORAGE_KEYS.VENUES, JSON.stringify(venues));
+    localStorage.setItem(this.getScopedKey(STORAGE_KEYS.VENUES), JSON.stringify(venues));
   }
 
   static getReferees(): Referee[] {
@@ -668,6 +685,11 @@ export class StorageService {
     this.saveBtcTieBreaks({});
     this.saveTeams([]);
     this.saveMatches([]);
+    const initVenues =
+      tournament.sportType && tournament.sportType !== 'FOOTBALL'
+        ? buildVenuesForSport(Math.max(4, tournament.numberOfVenues || 4), tournament.sportType)
+        : defaultVenues.map((v) => ({ ...v }));
+    this.saveVenues(initVenues);
 
     this.logAction(
       'Ban Tổ Chức',
@@ -698,6 +720,27 @@ export class StorageService {
   static setCurrentRole(role: UserRole): void {
     if (!this.isClient) return;
     localStorage.setItem(STORAGE_KEYS.CURRENT_ROLE, role);
+  }
+
+  static clearSensitiveLocalData(): void {
+    if (!this.isClient) return;
+    try {
+      const prefixes = [
+        STORAGE_KEYS.FINANCES,
+        STORAGE_KEYS.COMPLAINTS,
+        STORAGE_KEYS.AUDIT_LOGS,
+        STORAGE_KEYS.PAID_FINES,
+      ];
+      const keys = Object.keys(localStorage);
+      for (const k of keys) {
+        if (
+          k === STORAGE_KEYS.CURRENT_ROLE ||
+          prefixes.some((prefix) => k === prefix || k.startsWith(`${prefix}_`))
+        ) {
+          localStorage.removeItem(k);
+        }
+      }
+    } catch {}
   }
 
   /**

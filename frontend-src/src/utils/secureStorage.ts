@@ -1,7 +1,7 @@
 /**
- * ITFTMS 2026 - Secure Client Storage Obfuscation & Encryption Engine
- * Bảo vệ dữ liệu nhạy cảm lưu trong LocalStorage (Tài khoản người dùng, phiên đăng nhập, Audit Log).
- * Ngăn chặn tuyệt đối việc người dùng F12 DevTools (Application -> Local Storage) đọc được thông tin.
+ * ITFTMS 2026 - Client Local Cache Obfuscation Helper
+ * Lưu ý: Đây chỉ là lớp làm mờ (obfuscation) cho cache UI không bí mật trong localStorage.
+ * KHÔNG dùng để lưu mật khẩu, token xác thực hoặc dữ liệu nhạy cảm.
  */
 
 const SECURE_STORAGE_PREFIX = 'itf_sec_v1_';

@@ -360,9 +360,14 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
     }
 
     const normMssv = newPlayerStudentId.trim().toUpperCase();
-    const duplicateInOtherTeam = teams.some((t) =>
-      t.players.some((p) => (p.studentId || '').trim().toUpperCase() === normMssv)
-    );
+    const duplicateInOtherTeam =
+      normMssv !== '' &&
+      teams.some((t) =>
+        t.players.some((p) => {
+          const otherSid = (p.studentId || '').trim().toUpperCase();
+          return otherSid !== '' && otherSid === normMssv;
+        })
+      );
     if (duplicateInOtherTeam) {
       alert(`Mã sinh viên ${normMssv} đã được đăng ký ở một đội bóng khác! Một cầu thủ chỉ thuộc về một đội duy nhất.`);
       return;
@@ -467,9 +472,17 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
       return;
     }
 
-    const duplicateInOtherTeam = teams.some(
-      (t) => t.id !== selectedTeam.id && t.players.some((p) => p.studentId === editPlayerStudentId)
-    );
+    const trimmedEditMssv = editPlayerStudentId.trim().toUpperCase();
+    const duplicateInOtherTeam =
+      trimmedEditMssv !== '' &&
+      teams.some(
+        (t) =>
+          t.id !== selectedTeam.id &&
+          t.players.some((p) => {
+            const otherSid = (p.studentId || '').trim().toUpperCase();
+            return otherSid !== '' && otherSid === trimmedEditMssv;
+          })
+      );
     if (duplicateInOtherTeam) {
       alert(`Mã sinh viên ${editPlayerStudentId} đã được đăng ký ở một đội bóng khác!`);
       return;
@@ -1021,7 +1034,7 @@ export const TeamsView: React.FC<TeamsViewProps> = ({
                             <td className="py-3 px-3 font-semibold text-slate-900">
                               {p.name}
                             </td>
-                            <td className="py-3 px-3 font-mono text-slate-500">{p.studentId}</td>
+                            <td className="py-3 px-3 font-mono text-slate-500">{p.studentId || '—'}</td>
                             <td className="py-3 px-2 text-center">
                               <span className="px-2 py-0.5 rounded font-mono font-bold text-[10px] bg-slate-100 text-blue-700 border border-slate-200">
                                 {p.position}

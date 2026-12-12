@@ -5,10 +5,36 @@
  */
 require_once __DIR__ . '/bootstrap.php';
 
+requireMethod('GET');
+$pdo = getDb();
+$user = currentSessionUser($pdo);
+$isAdmin = $user && isOrganizerOrAdminRole($user['role']);
+
+if (!$isAdmin) {
+    try {
+        $stmt = $pdo->query('SELECT 1');
+        if ($stmt) {
+            $stmt->closeCursor();
+        }
+        jsonResponse([
+            'ok' => true,
+            'status' => 'healthy',
+        ]);
+    } catch (\Throwable $e) {
+        jsonResponse([
+            'ok' => false,
+            'status' => 'error',
+        ], 500);
+    } catch (Exception $e) {
+        jsonResponse([
+            'ok' => false,
+            'status' => 'error',
+        ], 500);
+    }
+}
+
 $phpOk = version_compare(PHP_VERSION, '7.4.0', '>=');
 $pdoAvailable = extension_loaded('pdo_mysql');
-$pdo = getDb();
-
 $tables = [];
 $requiredTables = ['users', 'tournaments', 'auth_audit_logs', 'login_attempts'];
 $hasUsers = false;
@@ -41,23 +67,19 @@ try {
     jsonResponse([
         'ok' => false,
         'code' => 'HEALTH_QUERY_FAILED',
-        'phpVersion' => PHP_VERSION,
-        'pdoMysql' => $pdoAvailable,
-        'error' => 'Lỗi truy vấn kiểm tra CSDL: ' . $e->getMessage(),
+        'error' => 'Lỗi truy vấn kiểm tra CSDL.',
     ], 500);
 } catch (Exception $e) {
     jsonResponse([
         'ok' => false,
         'code' => 'HEALTH_QUERY_FAILED',
-        'phpVersion' => PHP_VERSION,
-        'pdoMysql' => $pdoAvailable,
-        'error' => 'Lỗi truy vấn kiểm tra CSDL: ' . $e->getMessage(),
+        'error' => 'Lỗi truy vấn kiểm tra CSDL.',
     ], 500);
 }
 
 jsonResponse([
     'ok' => true,
-    'phpVersion' => PHP_VERSION,
+    'status' => 'healthy',
     'phpSupported' => $phpOk,
     'pdoMysql' => $pdoAvailable,
     'tables' => $tables,

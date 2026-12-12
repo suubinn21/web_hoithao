@@ -17,7 +17,7 @@ import {
   PaidFineRecord,
   getSportMeta,
 } from '@/types';
-import { StorageService, defaultCleanAwards } from '@/services/storage';
+import { StorageService, defaultCleanAwards, defaultVenues } from '@/services/storage';
 import { ScheduleEngine, migrateMatchTimesTo7AM, buildVenuesForSport } from '@/services/scheduleEngine';
 import { AuthService } from '@/services/auth';
 import { AuthModal } from '@/components/auth/AuthModal';
@@ -35,10 +35,29 @@ import {
   flushAllOfflineSyncQueue,
   retryOfflineSyncAfterAuth,
   clearOfflineSyncForTournament,
+  clearAllOfflineSyncQueue,
   getQueuedTournamentPatch,
   TournamentStatsMap,
   CloudSyncSnapshot,
 } from '@/services/dbSync';
+
+function normalizeVenuesForTournament(
+  rawVenues: Venue[],
+  tour?: Tournament,
+  matchCount = 0
+): Venue[] {
+  const sportType = tour?.sportType || 'FOOTBALL';
+  if (
+    sportType === 'FOOTBALL' &&
+    matchCount === 0 &&
+    Array.isArray(rawVenues) &&
+    rawVenues.length > 0 &&
+    rawVenues.every((v) => /^Sân\s+(Bóng Chuyền|Cầu Lông)\s+\d+$/i.test((v.name || '').trim()))
+  ) {
+    return buildVenuesForSport(rawVenues.length, 'FOOTBALL', defaultVenues);
+  }
+  return rawVenues;
+}
 import { Header } from '@/components/layout/Header';
 import { OfflineSyncBanner } from '@/components/layout/CloudSyncBadge';
 import { Navigation, TabKey } from '@/components/layout/Navigation';
@@ -355,8 +374,13 @@ export default function Home() {
           StorageService.saveMatches(cloudData.matches);
         }
         if (Array.isArray(cloudData.venues)) {
-          setVenues(cloudData.venues);
-          StorageService.saveVenues(cloudData.venues);
+          const normalizedVenues = normalizeVenuesForTournament(
+            cloudData.venues,
+            cloudData.tournament || tournament,
+            Array.isArray(cloudData.matches) ? cloudData.matches.length : matches.length
+          );
+          setVenues(normalizedVenues);
+          StorageService.saveVenues(normalizedVenues);
         }
         if (Array.isArray(cloudData.referees)) {
           setReferees(cloudData.referees);
@@ -511,12 +535,12 @@ export default function Home() {
     const updatedList = StorageService.getAllTournaments();
     const initialTeams = StorageService.getTeams();
     const initialMatches = StorageService.getMatches();
-    const rawVenues = StorageService.getVenues();
     const desiredVenueCount = Math.max(4, newTour.numberOfVenues || 4);
     const initialVenues =
       newTour.sportType && newTour.sportType !== 'FOOTBALL'
         ? buildVenuesForSport(desiredVenueCount, newTour.sportType)
-        : buildVenuesForSport(desiredVenueCount, 'FOOTBALL', rawVenues);
+        : buildVenuesForSport(desiredVenueCount, 'FOOTBALL', defaultVenues);
+    StorageService.saveVenues(initialVenues);
     const initialReferees = StorageService.getReferees();
     const initialFinances = StorageService.getFinances();
     const initialComplaints = StorageService.getComplaints();
@@ -733,12 +757,15 @@ export default function Home() {
 
   const handleLogout = () => {
     void AuthService.logoutAsync();
+    clearAllOfflineSyncQueue();
+    StorageService.clearSensitiveLocalData();
     setCurrentUser(null);
     setCurrentRole('STUDENT');
     StorageService.setCurrentRole('STUDENT');
     setFinances([]);
     setAuditLogs([]);
     setComplaints([]);
+    setPaidFines({});
     if (activeTab === 'finance' || activeTab === 'audit' || activeTab === 'draw' || activeTab === 'complaints') {
       setActiveTab('home');
     }
@@ -1098,7 +1125,7 @@ export default function Home() {
               ITFTMS 2026
             </span>
             <div>
-              <span className="font-semibold text-slate-800 block">Khoa Công Nghệ Thông Tin • Ban Tổ Chức hội Thao</span>
+              <span className="font-semibold text-slate-800 block">Khoa Công Nghệ Thông Tin • Ban Tổ Chức Hội Thao</span>
               <span className="text-[11px] text-blue-700 font-bold">Thực hiện: Phạm Su Bin • Lớp Kỹ Thuật Phần Mềm 23</span>
             </div>
           </div>

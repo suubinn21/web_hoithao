@@ -200,9 +200,9 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Flame className="w-4 h-4 text-blue-600" />
-            <h3 className="text-xs font-black uppercase tracking-widest text-slate-700">
+            <h2 className="text-xs font-black uppercase tracking-widest text-slate-700">
               CHỈ SỐ TỔNG THỂ GIẢI ĐẤU
-            </h3>
+            </h2>
           </div>
           <span className="text-[11px] text-slate-500 font-medium">Cập nhật tự động thời gian thực</span>
         </div>
@@ -288,9 +288,9 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Radio className="w-4 h-4 text-red-600" />
-              <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
+              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900">
                 Trận Đang Diễn Ra
-              </h3>
+              </h2>
             </div>
             <button
               onClick={() => onNavigate('schedule')}
@@ -302,13 +302,32 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
           </div>
 
           <div className="space-y-3">
-            {featuredMatches.length === 0 ? (
+            {matches.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-3xl p-6 text-center space-y-3 shadow-xs">
+                <div className="w-12 h-12 rounded-full bg-sky-50 border border-sky-200 flex items-center justify-center mx-auto text-sky-600">
+                  <Calendar className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Chưa có lịch thi đấu chính thức</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Giải đấu đang trong giai đoạn đăng ký hoặc chờ Ban Tổ Chức bốc thăm, xếp lịch thi đấu.
+                  </p>
+                </div>
+                <button
+                  onClick={() => onNavigate(teams.length === 0 ? 'teams' : 'schedule')}
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition-all shadow-xs active:scale-95"
+                >
+                  <span>Xem Danh Sách Đội &amp; Lịch Đấu</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : featuredMatches.length === 0 ? (
               <div className="bg-white border border-slate-200 rounded-3xl p-6 text-center space-y-3 shadow-xs">
                 <div className="w-12 h-12 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center mx-auto text-blue-600">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900">Toàn bộ các trận đấu đã hoàn tất</h4>
+                  <h3 className="text-sm font-bold text-slate-900">Toàn bộ các trận đấu đã hoàn tất</h3>
                   <p className="text-xs text-slate-500 mt-1">
                     Không có trận đấu nào đang đá hoặc sắp diễn ra. Tất cả {finishedMatches.length} trận đấu đã kết thúc và có tỉ số chính thức.
                   </p>
@@ -427,10 +446,10 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
             {isSetSport ? (
               <div className="mb-4 p-4 rounded-2xl bg-gradient-to-br from-blue-700 via-sky-600 to-cyan-600 text-white shadow-sm">
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+                  <h2 className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
                     <span className="text-lg">{sportMeta.icon}</span>
                     <span>Quy Chế {sportMeta.label}</span>
-                  </span>
+                  </h2>
                   <span className="text-[11px] font-mono font-bold bg-white/20 px-2 py-0.5 rounded-lg">
                     BO{setConfig.bestOf}
                   </span>
@@ -458,9 +477,9 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                   <div className="absolute bottom-2.5 left-4 right-4 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Trophy className="w-4 h-4 text-amber-400 drop-shadow" />
-                      <h3 className="text-sm font-black uppercase tracking-wider text-white drop-shadow">
+                      <h2 className="text-sm font-black uppercase tracking-wider text-white drop-shadow">
                         Đua Vua Phá Lưới (Golden Boot)
-                      </h3>
+                      </h2>
                     </div>
                   </div>
                 </div>
@@ -491,7 +510,7 @@ export const PublicHome: React.FC<PublicHomeProps> = ({
                             </span>
 
                             <div>
-                              <h4 className="text-xs font-bold text-slate-900">{p.name}</h4>
+                              <h3 className="text-xs font-bold text-slate-900">{p.name}</h3>
                               <span className="text-[10px] text-slate-500">
                                 #{p.jerseyNumber} • {team?.shortName} • Lớp {p.class}
                               </span>

@@ -68,6 +68,51 @@ function decodeJsonAssoc($raw) {
     return $decoded;
 }
 
+function redactTeamsForViewer($teams, $user) {
+    $role = $user ? $user['role'] : 'STUDENT';
+    if (isOrganizerOrAdminRole($role)) {
+        return $teams;
+    }
+    $isCaptain = ($role === 'TEAM_MANAGER');
+    $myTeamId = ($user && !empty($user['team_id'])) ? (string)$user['team_id'] : '';
+    $out = [];
+    foreach ($teams as $t) {
+        if (!is_array($t)) continue;
+        $tid = isset($t['id']) ? (string)$t['id'] : '';
+        $isOwnTeam = ($isCaptain && $myTeamId !== '' && $tid === $myTeamId);
+        if (!$isOwnTeam) {
+            $t['phoneNumber'] = '';
+            $t['email'] = '';
+            if (isset($t['players']) && is_array($t['players'])) {
+                $cleanPlayers = [];
+                foreach ($t['players'] as $p) {
+                    if (!is_array($p)) continue;
+                    $p['studentId'] = '';
+                    $p['dateOfBirth'] = '';
+                    $cleanPlayers[] = $p;
+                }
+                $t['players'] = $cleanPlayers;
+            }
+        }
+        $out[] = $t;
+    }
+    return $out;
+}
+
+function redactRefereesForViewer($referees, $user) {
+    $role = $user ? $user['role'] : 'STUDENT';
+    if (isOrganizerOrAdminRole($role)) {
+        return $referees;
+    }
+    $out = [];
+    foreach ($referees as $r) {
+        if (!is_array($r)) continue;
+        $r['phoneNumber'] = '';
+        $out[] = $r;
+    }
+    return $out;
+}
+
 function buildTournamentPayload($row, $user) {
     $role = $user ? $user['role'] : 'STUDENT';
     $isAdmin = isOrganizerOrAdminRole($role);
@@ -87,17 +132,17 @@ function buildTournamentPayload($row, $user) {
 
     return [
         'tournament' => formatTournamentProfile($row),
-        'teams' => decodeJsonArray($row['teams_json']),
+        'teams' => redactTeamsForViewer(decodeJsonArray($row['teams_json']), $user),
         'matches' => decodeJsonArray($row['matches_json']),
         'venues' => decodeJsonArray($row['venues_json']),
-        'referees' => decodeJsonArray($row['referees_json']),
+        'referees' => redactRefereesForViewer(decodeJsonArray($row['referees_json']), $user),
         'complaints' => $visibleComplaints,
         'finances' => $isAdmin ? decodeJsonArray($row['finances_json']) : [],
         'awards' => decodeJsonArray($row['awards_json']),
         'auditLogs' => $isAdmin ? decodeJsonArray($row['audit_logs_json']) : [],
         'manualSuspensions' => decodeJsonAssoc($row['manual_suspensions_json']),
         'btcTieBreaks' => decodeJsonAssoc($row['btc_tiebreaks_json']),
-        'paidFines' => decodeJsonAssoc(isset($row['paid_fines_json']) ? $row['paid_fines_json'] : '{}'),
+        'paidFines' => $isAdmin ? decodeJsonAssoc(isset($row['paid_fines_json']) ? $row['paid_fines_json'] : '{}') : new stdClass(),
         'status' => $row['status'],
         'updatedAt' => (int)$row['version'],
     ];
@@ -142,15 +187,15 @@ switch ($action) {
             jsonResponse(['ok' => false, 'error' => 'Thiếu mã giải đấu (id).'], 400);
         }
 
-        $stmt = $pdo->prepare('SELECT * FROM tournaments WHERE id = ? LIMIT 1');
-        $stmt->execute([$id]);
-        $row = $stmt->fetch();
-        $stmt->closeCursor();
-        if (!$row) {
+        $verStmt = $pdo->prepare('SELECT version FROM tournaments WHERE id = ? LIMIT 1');
+        $verStmt->execute([$id]);
+        $verRow = $verStmt->fetch();
+        $verStmt->closeCursor();
+        if (!$verRow) {
             jsonResponse(['ok' => false, 'code' => 'NOT_FOUND', 'error' => 'Giải đấu không tồn tại hoặc đã bị xóa.'], 404);
         }
 
-        $currentVersion = (int)$row['version'];
+        $currentVersion = (int)$verRow['version'];
         $serverTimeMs = (int)round(microtime(true) * 1000);
         if ($sinceVersion > 0 && $sinceVersion === $currentVersion) {
             jsonResponse([
@@ -161,11 +206,19 @@ switch ($action) {
             ]);
         }
 
+        $stmt = $pdo->prepare('SELECT * FROM tournaments WHERE id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+        $stmt->closeCursor();
+        if (!$row) {
+            jsonResponse(['ok' => false, 'code' => 'NOT_FOUND', 'error' => 'Giải đấu không tồn tại hoặc đã bị xóa.'], 404);
+        }
+
         $user = currentSessionUser($pdo);
         jsonResponse([
             'ok' => true,
             'unchanged' => false,
-            'version' => $currentVersion,
+            'version' => (int)$row['version'],
             'serverTimeMs' => $serverTimeMs,
             'data' => buildTournamentPayload($row, $user),
         ]);
@@ -173,6 +226,7 @@ switch ($action) {
 
     case 'create':
         requireMethod('POST');
+        requireCsrfAndOrigin();
         $actor = requireOrganizerOrAdmin($pdo);
         $body = readJsonBody();
 
@@ -181,6 +235,14 @@ switch ($action) {
         $name = trim((string)(isset($tour['name']) ? $tour['name'] : ''));
         if ($id === '' || $name === '') {
             jsonResponse(['ok' => false, 'error' => 'Thiếu mã hoặc tên giải đấu!'], 400);
+        }
+
+        $chkStmt = $pdo->prepare('SELECT id FROM tournaments WHERE id = ? LIMIT 1');
+        $chkStmt->execute([$id]);
+        $exists = (bool)$chkStmt->fetch();
+        $chkStmt->closeCursor();
+        if ($exists) {
+            jsonResponse(['ok' => false, 'error' => 'Mã giải đấu này đã tồn tại!'], 409);
         }
 
         $teams = isset($body['teams']) && is_array($body['teams']) ? $body['teams'] : [];
@@ -221,43 +283,7 @@ switch ($action) {
                 ?, ?, ?, ?, ?,
                 ?, ?, ?, ?, ?, ?,
                 ?, ?, ?
-            )
-            ON DUPLICATE KEY UPDATE
-                name = VALUES(name),
-                short_code = VALUES(short_code),
-                year = VALUES(year),
-                organizer = VALUES(organizer),
-                format = VALUES(format),
-                format_type = VALUES(format_type),
-                max_teams = VALUES(max_teams),
-                number_of_groups = VALUES(number_of_groups),
-                teams_per_group = VALUES(teams_per_group),
-                advance_per_group = VALUES(advance_per_group),
-                number_of_venues = VALUES(number_of_venues),
-                max_players_per_team = VALUES(max_players_per_team),
-                match_duration_minutes = VALUES(match_duration_minutes),
-                break_duration_minutes = VALUES(break_duration_minutes),
-                registration_fee = VALUES(registration_fee),
-                deposit_fee = VALUES(deposit_fee),
-                start_date = VALUES(start_date),
-                end_date = VALUES(end_date),
-                status = VALUES(status),
-                description = VALUES(description),
-                schedule_config_json = VALUES(schedule_config_json),
-                teams_json = VALUES(teams_json),
-                matches_json = VALUES(matches_json),
-                venues_json = VALUES(venues_json),
-                referees_json = VALUES(referees_json),
-                complaints_json = VALUES(complaints_json),
-                finances_json = VALUES(finances_json),
-                awards_json = VALUES(awards_json),
-                audit_logs_json = VALUES(audit_logs_json),
-                manual_suspensions_json = VALUES(manual_suspensions_json),
-                btc_tiebreaks_json = VALUES(btc_tiebreaks_json),
-                paid_fines_json = VALUES(paid_fines_json),
-                teams_count = VALUES(teams_count),
-                matches_count = VALUES(matches_count),
-                version = VALUES(version)'
+            )'
         );
 
         $stmt->execute([
@@ -304,6 +330,7 @@ switch ($action) {
 
     case 'save':
         requireMethod('POST');
+        requireCsrfAndOrigin();
         $actor = requireAuth($pdo);
         $role = $actor['role'];
         if ($role === 'STUDENT') {
@@ -316,6 +343,8 @@ switch ($action) {
             jsonResponse(['ok' => false, 'error' => 'Thiếu mã giải đấu (id).'], 400);
         }
 
+        $expectedVersion = isset($body['expectedVersion']) ? (int)$body['expectedVersion'] : 0;
+
         $pdo->beginTransaction();
         try {
             $sel = $pdo->prepare('SELECT * FROM tournaments WHERE id = ? FOR UPDATE');
@@ -325,6 +354,21 @@ switch ($action) {
             if (!$row) {
                 $pdo->rollBack();
                 jsonResponse(['ok' => false, 'error' => 'Giải đấu không tồn tại trên CSDL!'], 404);
+            }
+
+            if (
+                (isOrganizerOrAdminRole($role) || $role === 'REFEREE') &&
+                $expectedVersion > 0 &&
+                (int)$row['version'] > 0 &&
+                $expectedVersion !== (int)$row['version']
+            ) {
+                $pdo->rollBack();
+                jsonResponse([
+                    'ok' => false,
+                    'code' => 'VERSION_CONFLICT',
+                    'currentVersion' => (int)$row['version'],
+                    'error' => 'Dữ liệu giải đấu vừa được cập nhật từ thiết bị khác. Hệ thống đang đồng bộ bản mới nhất, vui lòng thử lại!',
+                ], 409);
             }
 
             $teams = decodeJsonArray($row['teams_json']);
@@ -392,9 +436,21 @@ switch ($action) {
                 if (isset($body['btcTieBreaks']) && is_array($body['btcTieBreaks'])) $btcTieBreaks = $body['btcTieBreaks'];
                 if (isset($body['paidFines']) && is_array($body['paidFines'])) $paidFines = $body['paidFines'];
             } elseif ($role === 'REFEREE') {
-                // Trọng tài chỉ được cập nhật trận đấu, chỉ số bàn thắng/thẻ của cầu thủ hiện có và auditLogs
+                // Trọng tài chỉ được cập nhật các trận đấu đã tồn tại, chỉ số cầu thủ hiện có và auditLogs (gán đúng actor từ session)
                 if (isset($body['matches']) && is_array($body['matches'])) {
-                    $matches = $body['matches'];
+                    $incomingMatchesById = [];
+                    foreach ($body['matches'] as $im) {
+                        if (is_array($im) && !empty($im['id'])) {
+                            $incomingMatchesById[(string)$im['id']] = $im;
+                        }
+                    }
+                    foreach ($matches as &$existingMatch) {
+                        $mid = isset($existingMatch['id']) ? (string)$existingMatch['id'] : '';
+                        if ($mid !== '' && isset($incomingMatchesById[$mid])) {
+                            $existingMatch = $incomingMatchesById[$mid];
+                        }
+                    }
+                    unset($existingMatch);
                 }
                 if (isset($body['teams']) && is_array($body['teams'])) {
                     $incomingById = [];
@@ -426,14 +482,15 @@ switch ($action) {
                     unset($existingTeam);
                 }
                 if (isset($body['auditLogs']) && is_array($body['auditLogs'])) {
-                    // Merge new audit logs at front without losing existing ones
                     $existingIds = [];
                     foreach ($auditLogs as $l) {
                         if (!empty($l['id'])) $existingIds[$l['id']] = true;
                     }
                     $newEntries = [];
                     foreach ($body['auditLogs'] as $l) {
-                        if (!empty($l['id']) && $l['id'] !== 'AUD-00' && !isset($existingIds[$l['id']])) {
+                        if (is_array($l) && !empty($l['id']) && $l['id'] !== 'AUD-00' && !isset($existingIds[$l['id']])) {
+                            $l['actorName'] = $actor['full_name'];
+                            $l['actorRole'] = $actor['role'];
                             $newEntries[] = $l;
                         }
                     }
@@ -446,8 +503,12 @@ switch ($action) {
                     jsonResponse(['ok' => false, 'error' => 'Tài khoản Đội trưởng chưa được gắn với đội bóng nào!'], 403);
                 }
 
-                // Đội trưởng chỉ được sửa danh sách cầu thủ của đội mình (giữ nguyên chỉ số bàn thắng/thẻ phạt từ CSDL)
+                // Đội trưởng chỉ được sửa danh sách cầu thủ của đội mình khi giải đang mở đăng ký (REGISTRATION)
                 if (isset($body['teams']) && is_array($body['teams'])) {
+                    if ($row['status'] !== 'REGISTRATION') {
+                        $pdo->rollBack();
+                        jsonResponse(['ok' => false, 'error' => 'Giải đấu đã chốt danh sách đăng ký, Đội trưởng không thể thay đổi nhân sự đội bóng!'], 403);
+                    }
                     $incomingMyTeam = null;
                     foreach ($body['teams'] as $it) {
                         if (!empty($it['id']) && (string)$it['id'] === $myTeamId) {
@@ -461,6 +522,21 @@ switch ($action) {
                             $pdo->rollBack();
                             jsonResponse(['ok' => false, 'error' => "Mỗi đội tối đa {$maxPlayers} cầu thủ!"], 400);
                         }
+
+                        // Kiểm tra trùng MSSV với các đội khác
+                        $otherStudentIds = [];
+                        foreach ($teams as $ot) {
+                            if (isset($ot['id']) && (string)$ot['id'] === $myTeamId) continue;
+                            if (!empty($ot['players']) && is_array($ot['players'])) {
+                                foreach ($ot['players'] as $op) {
+                                    $sid = strtoupper(trim((string)(isset($op['studentId']) ? $op['studentId'] : '')));
+                                    if ($sid !== '') {
+                                        $otherStudentIds[$sid] = true;
+                                    }
+                                }
+                            }
+                        }
+
                         foreach ($teams as &$existingTeam) {
                             if (isset($existingTeam['id']) && (string)$existingTeam['id'] === $myTeamId) {
                                 $existingPlayerMap = [];
@@ -471,6 +547,12 @@ switch ($action) {
                                 }
                                 $sanitizedPlayers = [];
                                 foreach ($incomingMyTeam['players'] as $ip) {
+                                    if (!is_array($ip)) continue;
+                                    $normSid = strtoupper(trim((string)(isset($ip['studentId']) ? $ip['studentId'] : '')));
+                                    if ($normSid !== '' && isset($otherStudentIds[$normSid])) {
+                                        $pdo->rollBack();
+                                        jsonResponse(['ok' => false, 'error' => "Mã sinh viên {$normSid} đã được đăng ký ở một đội bóng khác!"], 400);
+                                    }
                                     $pid = isset($ip['id']) ? (string)$ip['id'] : '';
                                     $prev = ($pid !== '' && isset($existingPlayerMap[$pid])) ? $existingPlayerMap[$pid] : null;
                                     $ip['teamId'] = $myTeamId;
@@ -503,6 +585,7 @@ switch ($action) {
                     $toAdd = [];
                     foreach ($body['complaints'] as $ic) {
                         if (
+                            is_array($ic) &&
                             !empty($ic['id']) &&
                             !isset($existingCmpIds[$ic['id']]) &&
                             isset($ic['teamId']) &&
@@ -525,7 +608,9 @@ switch ($action) {
                     }
                     $newEntries = [];
                     foreach ($body['auditLogs'] as $l) {
-                        if (!empty($l['id']) && $l['id'] !== 'AUD-00' && !isset($existingIds[$l['id']])) {
+                        if (is_array($l) && !empty($l['id']) && $l['id'] !== 'AUD-00' && !isset($existingIds[$l['id']])) {
+                            $l['actorName'] = $actor['full_name'];
+                            $l['actorRole'] = $actor['role'];
                             $newEntries[] = $l;
                         }
                     }
@@ -604,6 +689,7 @@ switch ($action) {
 
     case 'delete':
         requireMethod('POST');
+        requireCsrfAndOrigin();
         $actor = requireOrganizerOrAdmin($pdo);
         $body = readJsonBody();
         $id = trim((string)(isset($body['id']) ? $body['id'] : ''));
