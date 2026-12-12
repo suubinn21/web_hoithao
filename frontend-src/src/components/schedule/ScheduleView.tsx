@@ -7,10 +7,9 @@ import {
   ScheduleEngine,
   DEFAULT_STUDENT_SCHEDULE_CONFIG,
   buildAutoTimeSlots,
-  expandDateRange,
-  getDateRangeDayCount,
   groupConsecutiveDates,
 } from '@/services/scheduleEngine';
+import { DateRangeCalendarPicker } from './DateRangeCalendarPicker';
 import { KnockoutEngine } from '@/services/knockoutEngine';
 import { StorageService } from '@/services/storage';
 import {
@@ -98,8 +97,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
   // Student-Friendly Scheduler Controls
   const [showStudentPanel, setShowStudentPanel] = useState<boolean>(false);
-  const [newExcludedDate, setNewExcludedDate] = useState<string>('');
-  const [newExcludedEndDate, setNewExcludedEndDate] = useState<string>('');
   const [newFixedDate, setNewFixedDate] = useState<string>('');
   const [newTimeSlotInput, setNewTimeSlotInput] = useState<string>('19:00');
   const [fixedDurationDraft, setFixedDurationDraft] = useState<number>(
@@ -179,29 +176,13 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     [scheduleConfig.excludedDates]
   );
 
-  const excludedRangePreviewCount = useMemo(
-    () => (newExcludedDate ? getDateRangeDayCount(newExcludedDate, newExcludedEndDate || undefined) : 0),
-    [newExcludedDate, newExcludedEndDate]
-  );
-
-  const handleAddExcludedDates = () => {
-    if (!newExcludedDate) return;
-    const dayCount = getDateRangeDayCount(newExcludedDate, newExcludedEndDate || undefined);
-    if (dayCount <= 0) return;
-    if (dayCount > 366) {
-      alert('Khoảng ngày nghỉ lễ tối đa là 366 ngày mỗi lần chọn.');
-      return;
-    }
-    const datesToAdd = expandDateRange(newExcludedDate, newExcludedEndDate || undefined, 366);
-    if (datesToAdd.length === 0) return;
-
+  const handleAddExcludedDates = (datesToAdd: string[]) => {
+    if (!datesToAdd.length) return;
     const merged = Array.from(new Set([...scheduleConfig.excludedDates, ...datesToAdd])).sort();
     updateScheduleConfig({
       ...scheduleConfig,
       excludedDates: merged,
     });
-    setNewExcludedDate('');
-    setNewExcludedEndDate('');
   };
 
   // Conflict & Student Timetable Analysis
@@ -1518,53 +1499,11 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <label className="block space-y-1">
-                  <span className="text-[11px] font-semibold text-amber-800 block">Từ ngày:</span>
-                  <input
-                    type="date"
-                    aria-label="Từ ngày nghỉ lễ"
-                    value={newExcludedDate}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setNewExcludedDate(val);
-                      if (newExcludedEndDate && val && newExcludedEndDate < val) {
-                        setNewExcludedEndDate(val);
-                      }
-                    }}
-                    className="w-full bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 font-mono text-xs text-slate-900"
-                  />
-                </label>
-                <label className="block space-y-1">
-                  <span className="text-[11px] font-semibold text-amber-800 block">
-                    Đến ngày <span className="font-normal text-amber-700/80">(tùy chọn - chọn liên tục)</span>:
-                  </span>
-                  <input
-                    type="date"
-                    aria-label="Đến ngày nghỉ lễ"
-                    min={newExcludedDate || undefined}
-                    value={newExcludedEndDate}
-                    onChange={(e) => setNewExcludedEndDate(e.target.value)}
-                    className="w-full bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 font-mono text-xs text-slate-900"
-                  />
-                </label>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] text-amber-800/80">
-                  Chọn 1 ngày hoặc chọn <strong>Từ ngày → Đến ngày</strong> để tránh liên tục nhiều ngày.
-                </span>
-                <button
-                  type="button"
-                  onClick={handleAddExcludedDates}
-                  disabled={!newExcludedDate}
-                  className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold transition-colors"
-                >
-                  {excludedRangePreviewCount > 1
-                    ? `+ Tránh ${excludedRangePreviewCount} Ngày Liên Tiếp`
-                    : '+ Tránh Ngày Này'}
-                </button>
-              </div>
+              <DateRangeCalendarPicker
+                existingDates={scheduleConfig.excludedDates}
+                onAddDates={handleAddExcludedDates}
+                initialFocusDate={tournament?.startDate}
+              />
 
               <div className="flex flex-wrap gap-1.5 pt-0.5">
                 {excludedDateGroups.length === 0 ? (
