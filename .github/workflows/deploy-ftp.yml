@@ -71,3 +71,5 @@ jobs:
             **/*.bak
             **/*.env*
             api/config.php
+            cgi-bin/**
+            .well-known/**

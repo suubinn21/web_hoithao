@@ -65,6 +65,8 @@ mirror --reverse --delete --verbose --parallel=4 \
   --exclude-glob *.bak \
   --exclude-glob .env* \
   --exclude ^api/config\.php$ \
+  --exclude ^cgi-bin(/|$) \
+  --exclude ^\.well-known(/|$) \
   "${ROOT_DIR}/public_html" "${FTP_REMOTE_DIR}"
 bye
 EOF
