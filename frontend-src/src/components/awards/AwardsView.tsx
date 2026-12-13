@@ -742,7 +742,7 @@ export const AwardsView: React.FC<AwardsViewProps> = ({
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-600 space-y-1">
                 <p className="font-medium">Chưa có cầu thủ nào ghi bàn ở vòng Knock-out.</p>
                 <p className="text-[11px] text-slate-500">
-                  Khi các trận đấu Tứ kết (15:00) và Bán kết (15:55) diễn ra và có bàn thắng, danh sách sẽ tự động xếp hạng tại đây.
+                  Khi các trận đấu loại trực tiếp diễn ra và có bàn thắng, danh sách sẽ tự động xếp hạng tại đây.
                 </p>
               </div>
             ) : (
@@ -868,7 +868,7 @@ export const AwardsView: React.FC<AwardsViewProps> = ({
             </div>
             <h4 className="text-base font-bold text-slate-900">Chưa Có Danh Hiệu Cá Nhân Nào</h4>
             <p className="text-xs text-slate-600 max-w-md mx-auto">
-              Hiện tại danh sách danh hiệu cá nhân đang trống. Ban Tổ Chức có thể bấm nút bên dưới để tạo các danh hiệu tùy chỉnh (Thủ môn xuất sắc, Bàn thắng đẹp, Cầu thủ triển vọng, v.v.).
+              Hiện tại danh sách danh hiệu cá nhân đang trống. Ban Tổ Chức có thể bấm nút bên dưới để tạo danh hiệu mới.
             </p>
             {canEdit && (
               <div className="pt-2">

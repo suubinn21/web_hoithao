@@ -928,11 +928,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   ? 'Điều Hành Lịch Đấu Chia Bảng + Knockout'
                   : 'Lịch Thi Đấu & Kết Quả'}
           </h2>
-          <p className="text-xs text-slate-600 mt-1">
-            {usesDynamicSchedulePanel
-              ? `${scheduleConfig.matchDaysOfWeek.map((d) => WEEKDAY_OPTIONS.find((w) => w.val === d)?.label || '').filter(Boolean).join(', ')}, thuê ${scheduleConfig.pitchesCount} sân đá ${scheduleConfig.slotsPerDay} ca/sân (${scheduleConfig.timeSlots.join(' & ')}). Dự kiến ${studentAnalysis.totalMatchDays || 1} ngày thi đấu.`
-              : 'Vòng bảng theo từng bảng đấu ➔ Vòng loại trực tiếp (Tứ kết / Bán kết / Tranh hạng 3 / Chung kết).'}
-          </p>
         </div>
 
         {/* Schedule Generator & Conflict Status */}
@@ -1142,9 +1137,6 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   );
                 })}
               </div>
-              <p className="text-[11px] text-slate-500">
-                Gợi ý sinh viên: chọn <strong>Thứ 7 &amp; Chủ Nhật</strong> (hoặc 1 ngày CN/tuần).
-              </p>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-sky-50/50 border border-sky-200/80 space-y-2">
@@ -1686,10 +1678,14 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
-            <span>
-              📅 Dự kiến tổng <strong>{studentAnalysis.totalMatchDays} ngày đấu</strong> • Ngày kết thúc dự kiến:{' '}
-              <strong className="font-mono text-blue-700">{studentAnalysis.estimatedEndDate || 'Chưa tạo lịch'}</strong>
-            </span>
+            {matches.length > 0 ? (
+              <span>
+                📅 Tổng <strong>{studentAnalysis.totalMatchDays} ngày đấu</strong> • Kết thúc:{' '}
+                <strong className="font-mono text-sky-700">{studentAnalysis.estimatedEndDate}</strong>
+              </span>
+            ) : (
+              <span />
+            )}
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -1714,7 +1710,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 ? 'Chọn Nhanh Theo Vòng Đấu (Vòng Tròn 1 Lượt)'
                 : isDirectKnockout
                   ? 'Chọn Nhanh Theo Vòng Loại Trực Tiếp'
-                  : 'Chọn Nhanh Giai Đoạn Thi Đấu (Lịch 1 Ngày • 4 Sân)'}
+                  : 'Chọn Nhanh Giai Đoạn Thi Đấu'}
             </span>
           </div>
           {(filterRound !== 'ALL' || filterRoundNum !== 'ALL' || filterTeamId !== 'ALL' || filterTimeSlot !== 'ALL' || filterDate !== 'ALL') && (
@@ -2383,7 +2379,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               {editingMatch.round !== 'GROUP' && (
                 <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                   <span className="text-slate-600">
-                    💡 <strong className="text-slate-800">Tùy biến:</strong> BTC có thể chọn bất kỳ cặp đấu nào (Ví dụ: bốc thăm phân cặp giữa các đội Nhất và Nhì bảng).
+                    <strong className="text-slate-800">Tùy biến:</strong> BTC có thể chọn bất kỳ cặp đấu nào.
                   </span>
                   <button
                     type="button"
