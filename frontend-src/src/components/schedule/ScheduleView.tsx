@@ -1088,10 +1088,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
       {/* Student-Friendly Schedule Optimizer Configurator */}
       {canGenerate && usesDynamicSchedulePanel && showStudentPanel && (
-        <div className="bg-white border border-indigo-200 rounded-3xl p-5 shadow-xs space-y-5 text-slate-800">
+        <div className="bg-white border border-sky-200 rounded-3xl p-5 shadow-xs space-y-5 text-slate-800">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600">
+              <div className="p-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-600">
                 <GraduationCap className="w-5 h-5" />
               </div>
               <div>
@@ -1114,8 +1114,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
           {/* Row 1: Match Days of Week + Pitches + Slots */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-              <span className="font-bold text-slate-800 block">1. Chọn ngày tổ chức mỗi tuần (1–2 ngày/tuần):</span>
+            <div className="p-3.5 rounded-2xl bg-sky-50/50 border border-sky-200/80 space-y-2">
+              <span className="font-bold text-sky-900 block">1. Chọn ngày tổ chức mỗi tuần (1–2 ngày/tuần):</span>
               <div className="flex flex-wrap gap-1.5">
                 {WEEKDAY_OPTIONS.map((wd) => {
                   const active = scheduleConfig.matchDaysOfWeek.includes(wd.val);
@@ -1133,8 +1133,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                         updateScheduleConfig({ ...scheduleConfig, matchDaysOfWeek: next });
                       }}
                       className={`px-2.5 py-1.5 rounded-xl font-bold border transition-all ${active
-                        ? 'bg-blue-600 border-blue-700 text-white shadow-2xs'
-                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        ? 'bg-sky-600 border-sky-700 text-white shadow-2xs'
+                        : 'bg-white border-sky-200 text-slate-700 hover:bg-sky-50'
                         }`}
                     >
                       {wd.label}
@@ -1147,8 +1147,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               </p>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-              <span className="font-bold text-slate-800 block">2. Số sân thuê &amp; Số ca / sân / ngày:</span>
+            <div className="p-3.5 rounded-2xl bg-sky-50/50 border border-sky-200/80 space-y-2">
+              <span className="font-bold text-sky-900 block">2. Số sân thuê &amp; Số ca / sân / ngày:</span>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-[10px] text-slate-500 block mb-1">Số sân thuê (1–16)</label>
@@ -1161,7 +1161,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       const val = Math.max(1, Math.min(16, Number(e.target.value) || 1));
                       updateScheduleConfig({ ...scheduleConfig, pitchesCount: val });
                     }}
-                    className="w-full bg-white border border-slate-200 rounded-xl p-2 font-mono font-bold text-blue-700"
+                    className="w-full bg-white border border-sky-200 rounded-xl p-2 font-mono font-bold text-sky-800"
                   />
                   <div className="flex flex-wrap gap-1 mt-1">
                     {[1, 2, 3, 4, 6, 8].map((p) => (
@@ -1171,8 +1171,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                         onClick={() => updateScheduleConfig({ ...scheduleConfig, pitchesCount: p })}
                         className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
                           scheduleConfig.pitchesCount === p
-                            ? 'bg-blue-600 text-white border-blue-700'
-                            : 'bg-white text-blue-700 border-slate-200 hover:bg-blue-50'
+                            ? 'bg-sky-600 text-white border-sky-700'
+                            : 'bg-white text-sky-700 border-sky-200 hover:bg-sky-50'
                         }`}
                       >
                         {p}
@@ -1201,7 +1201,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                         timeSlots: nextSlots,
                       });
                     }}
-                    className="w-full bg-white border border-slate-200 rounded-xl p-2 font-mono font-bold text-emerald-700"
+                    className="w-full bg-white border border-sky-200 rounded-xl p-2 font-mono font-bold text-sky-800"
                   />
                   <div className="flex flex-wrap gap-1 mt-1">
                     {(sportMeta.isSetSport ? [2, 4, 6, 8, 12] : [1, 2, 3, 4]).map((s) => (
@@ -1223,8 +1223,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                         }}
                         className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
                           scheduleConfig.slotsPerDay === s
-                            ? 'bg-emerald-600 text-white border-emerald-700'
-                            : 'bg-white text-emerald-700 border-slate-200 hover:bg-emerald-50'
+                            ? 'bg-sky-600 text-white border-sky-700'
+                            : 'bg-white text-sky-700 border-sky-200 hover:bg-sky-50'
                         }`}
                       >
                         {s}
@@ -1233,13 +1233,13 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   </div>
                 </div>
               </div>
-              <p className="text-[11px] text-blue-800 font-semibold">
+              <p className="text-[11px] text-sky-800 font-semibold">
                 Công suất: {scheduleConfig.pitchesCount * scheduleConfig.slotsPerDay} trận/ngày (= {scheduleConfig.pitchesCount} sân × {scheduleConfig.slotsPerDay} ca).
               </p>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-              <span className="font-bold text-slate-800 block">3. Tạo khung giờ thi đấu cố định:</span>
+            <div className="p-3.5 rounded-2xl bg-sky-50/50 border border-sky-200/80 space-y-2.5">
+              <span className="font-bold text-sky-900 block">3. Tạo khung giờ thi đấu cố định:</span>
               <div className="flex flex-wrap gap-1.5">
                 {STUDENT_SLOT_PRESETS.map((pr) => (
                   <button
@@ -1253,8 +1253,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       })
                     }
                     className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-all ${JSON.stringify(scheduleConfig.timeSlots.slice(0, pr.slots.length)) === JSON.stringify(pr.slots)
-                      ? 'bg-emerald-600 border-emerald-700 text-white'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                      ? 'bg-sky-600 border-sky-700 text-white'
+                      : 'bg-white border-sky-200 text-sky-800 hover:bg-sky-50'
                       }`}
                   >
                     {pr.label}
@@ -1263,7 +1263,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               </div>
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {scheduleConfig.timeSlots.slice(0, scheduleConfig.slotsPerDay).map((tVal, idx) => (
-                  <div key={idx} className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5">
+                  <div key={idx} className="flex items-center gap-1 bg-white border border-sky-200 rounded-lg px-1.5 py-0.5">
                     <span className="text-[11px] font-bold text-slate-600">Ca {idx + 1}:</span>
                     <input
                       type="time"
@@ -1273,7 +1273,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                         nextSlots[idx] = e.target.value;
                         updateScheduleConfig({ ...scheduleConfig, timeSlots: nextSlots });
                       }}
-                      className="font-mono font-bold text-xs text-blue-700 focus:outline-none"
+                      className="font-mono font-bold text-xs text-sky-700 focus:outline-none"
                     />
                     {scheduleConfig.slotsPerDay > 1 && (
                       <button
@@ -1296,12 +1296,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 ))}
               </div>
               {/* Thêm khung giờ cố định mới */}
-              <div className="flex items-center gap-1.5 pt-1 border-t border-slate-200/70">
+              <div className="flex items-center gap-1.5 pt-1 border-t border-sky-200/70">
                 <input
                   type="time"
                   value={newTimeSlotInput}
                   onChange={(e) => setNewTimeSlotInput(e.target.value)}
-                  className="bg-white border border-slate-300 rounded-lg px-2 py-1 font-mono text-xs"
+                  className="bg-white border border-sky-200 rounded-lg px-2 py-1 font-mono text-xs text-slate-900"
                 />
                 <button
                   type="button"
@@ -1317,7 +1317,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       });
                     }
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px]"
+                  className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px]"
                 >
                   + Thêm Ca Cố Định
                 </button>
@@ -1327,8 +1327,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
           {/* Row 1.5: Tạo Thời Gian Thi Đấu Cố Định (Thời Lượng Trận + Ngày Thi Đấu Cố Định + Khóa Hàng Loạt) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-            <div className="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-200 space-y-2.5">
-              <span className="font-bold text-indigo-900 block">
+            <div className="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-2.5">
+              <span className="font-bold text-sky-900 block">
                 ⏱️ Tạo Thời Lượng Thi Đấu Cố Định Toàn Giải (Mỗi Trận):
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -1343,8 +1343,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     type="button"
                     onClick={() => setFixedDurationDraft(mins)}
                     className={`px-2.5 py-1 rounded-lg font-bold border text-[11px] transition-all ${fixedDurationDraft === mins
-                      ? 'bg-indigo-600 border-indigo-700 text-white'
-                      : 'bg-white border-indigo-200 text-indigo-800 hover:bg-indigo-100'
+                      ? 'bg-sky-600 border-sky-700 text-white'
+                      : 'bg-white border-sky-200 text-sky-800 hover:bg-sky-100'
                       }`}
                   >
                     {sportMeta.isSetSport ? `${mins}p / trận` : `${mins}p (2×${Math.floor(mins / 2)}p)`}
@@ -1360,7 +1360,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     max={180}
                     value={fixedDurationDraft}
                     onChange={(e) => setFixedDurationDraft(Number(e.target.value))}
-                    className="w-full bg-white border border-indigo-200 rounded-xl px-2.5 py-1.5 font-mono font-bold text-indigo-800"
+                    className="w-full bg-white border border-sky-200 rounded-xl px-2.5 py-1.5 font-mono font-bold text-sky-900"
                   />
                 </div>
                 <div>
@@ -1373,7 +1373,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     max={30}
                     value={fixedBreakDraft}
                     onChange={(e) => setFixedBreakDraft(Number(e.target.value))}
-                    className="w-full bg-white border border-indigo-200 rounded-xl px-2.5 py-1.5 font-mono font-bold text-indigo-800"
+                    className="w-full bg-white border border-sky-200 rounded-xl px-2.5 py-1.5 font-mono font-bold text-sky-900"
                   />
                 </div>
               </div>
@@ -1381,22 +1381,22 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSaveFixedDuration(false)}
-                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-800 font-bold text-[11px]"
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-100 border border-sky-300 text-sky-800 font-bold text-[11px]"
                 >
                   Lưu Thời Lượng Cố Định
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSaveFixedDuration(true)}
-                  className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px]"
+                  className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px]"
                 >
                   🔒 Áp Dụng &amp; Cố Định Vào Các Trận Chưa Đá
                 </button>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-2.5">
-              <span className="font-bold text-emerald-900 block">
+            <div className="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-2.5">
+              <span className="font-bold text-sky-900 block">
                 📌 Danh Sách Ngày Thi Đấu Cố Định (Tùy chọn - ưu tiên xếp vào các ngày này):
               </span>
               <div className="flex flex-wrap items-center gap-2">
@@ -1404,7 +1404,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   type="date"
                   value={newFixedDate}
                   onChange={(e) => setNewFixedDate(e.target.value)}
-                  className="bg-white border border-emerald-300 rounded-xl px-2.5 py-1.5 font-mono text-xs"
+                  className="bg-white border border-sky-200 rounded-xl px-2.5 py-1.5 font-mono text-xs text-slate-900"
                 />
                 <button
                   type="button"
@@ -1419,7 +1419,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     }
                     setNewFixedDate('');
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                  className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold"
                 >
                   + Thêm Ngày Cố Định
                 </button>
@@ -1427,7 +1427,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleToggleLockAllFiltered(true)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white border border-indigo-300 text-indigo-700 font-bold text-[11px] hover:bg-indigo-50"
+                    className="px-2.5 py-1.5 rounded-xl bg-white border border-sky-300 text-sky-700 font-bold text-[11px] hover:bg-sky-50"
                     title="Khóa cố định ngày/giờ tất cả trận đang lọc"
                   >
                     🔒 Khóa Tất Cả
@@ -1451,7 +1451,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   (scheduleConfig.fixedDates || []).map((fd) => (
                     <span
                       key={fd}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 font-mono font-bold text-emerald-900"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-sky-300 font-mono font-bold text-sky-900"
                     >
                       {fd}
                       <button
@@ -1462,7 +1462,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                             fixedDates: (scheduleConfig.fixedDates || []).filter((x) => x !== fd),
                           })
                         }
-                        className="text-red-500 hover:text-red-700 ml-1"
+                        className="text-rose-500 hover:text-rose-700 ml-1"
                       >
                         ✕
                       </button>
@@ -1475,12 +1475,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
 
           {/* Row 2: Excluded Dates (Exams/Holidays) + Per-Team Student Busy Constraints */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-            <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-2.5">
+            <div className="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-amber-900">Ngày nghỉ lễ / Tuần thi tránh xếp lịch:</span>
+                <span className="font-bold text-sky-900">Ngày nghỉ lễ / Tuần thi tránh xếp lịch:</span>
                 {scheduleConfig.excludedDates.length > 0 && (
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
+                    <span className="text-[11px] font-semibold text-sky-800 bg-sky-100 px-2 py-0.5 rounded-full">
                       Đã tránh {scheduleConfig.excludedDates.length} ngày
                     </span>
                     <button
@@ -1491,7 +1491,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                           excludedDates: [],
                         })
                       }
-                      className="text-[11px] font-bold text-red-600 hover:text-red-700 hover:underline"
+                      className="text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline"
                     >
                       Xóa tất cả
                     </button>
@@ -1515,14 +1515,14 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                     return (
                       <span
                         key={`${group.start}_${group.end}`}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-amber-300 font-mono font-bold text-amber-900"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-sky-300 font-mono font-bold text-sky-900"
                       >
                         {isRange ? (
                           <>
                             <span>
                               {group.start} → {group.end}
                             </span>
-                            <span className="font-sans text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                            <span className="font-sans text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">
                               {group.dates.length} ngày
                             </span>
                           </>
@@ -1539,7 +1539,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                               excludedDates: scheduleConfig.excludedDates.filter((x) => !groupSet.has(x)),
                             })
                           }
-                          className="text-red-500 hover:text-red-700 ml-0.5"
+                          className="text-rose-500 hover:text-rose-700 ml-0.5"
                         >
                           ✕
                         </button>
@@ -1581,7 +1581,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       <select
                         value={curConstraint.preferredTimeSlot || ''}
                         onChange={(e) => updateTeamConstraint({ ...curConstraint, preferredTimeSlot: e.target.value || undefined })}
-                        className="bg-white border border-sky-300 rounded-xl px-2 py-1.5 text-xs text-emerald-700 font-semibold"
+                        className="bg-white border border-sky-300 rounded-xl px-2 py-1.5 text-xs text-sky-700 font-semibold"
                       >
                         <option value="">-- Không ưu tiên ca --</option>
                         {scheduleConfig.timeSlots.map((slot) => (

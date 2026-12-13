@@ -183,12 +183,12 @@ export const DateRangeCalendarPicker: React.FC<DateRangeCalendarPickerProps> = (
           aria-expanded={isOpen}
           className={`flex-1 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border text-left transition-all ${
             isOpen
-              ? 'border-amber-500 ring-2 ring-amber-200/80'
-              : 'border-amber-300 hover:border-amber-400'
+              ? 'border-sky-500 ring-2 ring-sky-200/80'
+              : 'border-sky-200 hover:border-sky-400'
           }`}
         >
           <span className="flex items-center gap-2 min-w-0">
-            <Calendar className="w-4 h-4 text-amber-600 shrink-0" />
+            <Calendar className="w-4 h-4 text-sky-600 shrink-0" />
             <span
               className={`truncate ${
                 draftStart
@@ -199,13 +199,13 @@ export const DateRangeCalendarPicker: React.FC<DateRangeCalendarPickerProps> = (
               {triggerLabel}
             </span>
             {selectedDayCount > 1 && (
-              <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+              <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800">
                 {selectedDayCount} ngày
               </span>
             )}
           </span>
           <ChevronDown
-            className={`w-4 h-4 text-amber-700 shrink-0 transition-transform ${
+            className={`w-4 h-4 text-sky-600 shrink-0 transition-transform ${
               isOpen ? 'rotate-180' : ''
             }`}
           />
@@ -221,7 +221,7 @@ export const DateRangeCalendarPicker: React.FC<DateRangeCalendarPickerProps> = (
                 setIsOpen(true);
               }
             }}
-            className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs whitespace-nowrap transition-colors"
+            className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs whitespace-nowrap transition-colors"
           >
             {selectedDayCount > 1
               ? `+ Tránh ${selectedDayCount} Ngày`
@@ -234,14 +234,14 @@ export const DateRangeCalendarPicker: React.FC<DateRangeCalendarPickerProps> = (
 
       {/* Inline Unified Calendar */}
       {isOpen && (
-        <div className="rounded-2xl bg-white border border-amber-300 shadow-sm p-3 space-y-2.5">
+        <div className="rounded-2xl bg-white border border-sky-200 shadow-sm p-3 space-y-2.5">
           {/* Month & Year Navigation */}
           <div className="flex items-center justify-between gap-1.5">
             <button
               type="button"
               onClick={goPrevMonth}
               aria-label="Tháng trước"
-              className="p-1.5 rounded-lg border border-slate-200 hover:bg-amber-50 hover:border-amber-300 text-slate-700 transition-colors"
+              className="p-1.5 rounded-lg border border-slate-200 hover:bg-sky-50 hover:border-sky-300 text-slate-700 transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -251,7 +251,7 @@ export const DateRangeCalendarPicker: React.FC<DateRangeCalendarPickerProps> = (
                 aria-label="Chọn tháng"
                 value={viewMonth}
                 onChange={(e) => setViewMonth(Number(e.target.value))}
-                className="bg-amber-50/70 border border-amber-200 rounded-lg px-2 py-1 text-xs font-bold text-amber-950 focus:outline-none focus:border-amber-500"
+                className="bg-sky-50/80 border border-sky-200 rounded-lg px-2 py-1 text-xs font-bold text-sky-900 focus:outline-none focus:border-sky-500"
               >
                 {Array.from({ length: 12 }, (_, idx) => (
                   <option key={idx} value={idx}>
@@ -263,7 +263,7 @@ export const DateRangeCalendarPicker: React.FC<DateRangeCalendarPickerProps> = (
                 aria-label="Chọn năm"
                 value={viewYear}
                 onChange={(e) => setViewYear(Number(e.target.value))}
-                className="bg-amber-50/70 border border-amber-200 rounded-lg px-2 py-1 text-xs font-bold text-amber-950 focus:outline-none focus:border-amber-500"
+                className="bg-sky-50/80 border border-sky-200 rounded-lg px-2 py-1 text-xs font-bold text-sky-900 focus:outline-none focus:border-sky-500"
               >
                 {yearOptions.map((y) => (
                   <option key={y} value={y}>
@@ -277,7 +277,7 @@ export const DateRangeCalendarPicker: React.FC<DateRangeCalendarPickerProps> = (
               type="button"
               onClick={goNextMonth}
               aria-label="Tháng sau"
-              className="p-1.5 rounded-lg border border-slate-200 hover:bg-amber-50 hover:border-amber-300 text-slate-700 transition-colors"
+              className="p-1.5 rounded-lg border border-slate-200 hover:bg-sky-50 hover:border-sky-300 text-slate-700 transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -289,7 +289,7 @@ export const DateRangeCalendarPicker: React.FC<DateRangeCalendarPickerProps> = (
               <div
                 key={label}
                 className={`text-[10px] font-bold py-1 ${
-                  idx >= 5 ? 'text-amber-700' : 'text-slate-500'
+                  idx >= 5 ? 'text-sky-600' : 'text-slate-500'
                 }`}
               >
                 {label}
@@ -322,20 +322,20 @@ export const DateRangeCalendarPicker: React.FC<DateRangeCalendarPickerProps> = (
               let cellBg = '';
               if (isInBetween) {
                 cellBg = effectiveRange.isPreview
-                  ? 'bg-amber-100/80 text-amber-900'
-                  : 'bg-amber-200/85 text-amber-950 font-semibold';
+                  ? 'bg-sky-100/80 text-sky-900'
+                  : 'bg-sky-200/80 text-sky-950 font-semibold';
               } else if (isSingle) {
-                cellBg = 'bg-amber-600 text-white font-bold rounded-xl shadow-sm';
+                cellBg = 'bg-sky-600 text-white font-bold rounded-xl shadow-sm';
               } else if (isStart) {
-                cellBg = 'bg-amber-600 text-white font-bold rounded-l-xl shadow-sm';
+                cellBg = 'bg-sky-600 text-white font-bold rounded-l-xl shadow-sm';
               } else if (isEnd) {
                 cellBg = effectiveRange.isPreview
-                  ? 'bg-amber-500 text-white font-bold rounded-r-xl'
-                  : 'bg-amber-600 text-white font-bold rounded-r-xl shadow-sm';
+                  ? 'bg-sky-500 text-white font-bold rounded-r-xl'
+                  : 'bg-sky-600 text-white font-bold rounded-r-xl shadow-sm';
               } else if (isAlreadyExcluded) {
-                cellBg = 'bg-rose-50 text-rose-700 font-semibold rounded-lg ring-1 ring-inset ring-rose-200 hover:bg-amber-100';
+                cellBg = 'bg-sky-100/70 text-sky-800 font-semibold rounded-lg ring-1 ring-inset ring-sky-300 hover:bg-sky-200/70';
               } else {
-                cellBg = 'text-slate-700 hover:bg-amber-50 rounded-lg';
+                cellBg = 'text-slate-700 hover:bg-sky-50 rounded-lg';
               }
 
               return (
@@ -348,14 +348,14 @@ export const DateRangeCalendarPicker: React.FC<DateRangeCalendarPickerProps> = (
                   }}
                   title={isAlreadyExcluded ? `${iso} (đã tránh)` : iso}
                   className={`relative h-9 w-full flex flex-col items-center justify-center text-xs transition-colors select-none ${cellBg} ${
-                    isToday && !isStart && !isEnd ? 'ring-1 ring-inset ring-sky-400' : ''
+                    isToday && !isStart && !isEnd ? 'ring-1 ring-inset ring-blue-500' : ''
                   }`}
                 >
                   <span className="leading-none">{cell.day}</span>
                   {isAlreadyExcluded && (
                     <span
                       className={`mt-0.5 w-1.5 h-1.5 rounded-full ${
-                        isStart || isEnd ? 'bg-white' : 'bg-rose-500'
+                        isStart || isEnd ? 'bg-white' : 'bg-sky-600'
                       }`}
                     />
                   )}
@@ -371,12 +371,12 @@ export const DateRangeCalendarPicker: React.FC<DateRangeCalendarPickerProps> = (
                 <>Chạm <strong>ngày bắt đầu</strong>, rồi chạm <strong>ngày kết thúc</strong> để chọn liên tục.</>
               ) : !draftEnd ? (
                 <>
-                  Đang chọn <strong className="font-mono text-amber-900">{draftStart}</strong> — chạm ngày cuối hoặc lưu 1 ngày.
+                  Đang chọn <strong className="font-mono text-sky-900">{draftStart}</strong> — chạm ngày cuối hoặc lưu 1 ngày.
                 </>
               ) : (
                 <>
                   Khoảng chọn:{' '}
-                  <strong className="font-mono text-amber-900">
+                  <strong className="font-mono text-sky-900">
                     {draftStart} → {draftEnd}
                   </strong>{' '}
                   ({selectedDayCount} ngày)
@@ -384,8 +384,8 @@ export const DateRangeCalendarPicker: React.FC<DateRangeCalendarPickerProps> = (
               )}
             </span>
             {existingDates.length > 0 && (
-              <span className="inline-flex items-center gap-1 text-[10px] text-rose-600 font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block" />
+              <span className="inline-flex items-center gap-1 text-[10px] text-sky-700 font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-600 inline-block" />
                 Đã tránh
               </span>
             )}
@@ -417,7 +417,7 @@ export const DateRangeCalendarPicker: React.FC<DateRangeCalendarPickerProps> = (
               type="button"
               onClick={handleConfirmAdd}
               disabled={!draftStart}
-              className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-xs transition-colors"
+              className="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-xs transition-colors"
             >
               {selectedDayCount > 1
                 ? `+ Tránh ${selectedDayCount} Ngày Liên Tiếp`
